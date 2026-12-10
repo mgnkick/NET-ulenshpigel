@@ -172,6 +172,8 @@ public partial class MainWindow : Window
         if (ConsoleNav is null) return;
         ModeToggle.Content = IsEngineering ? "Вернуться в простой режим" : "Инженерный режим";
         HomeNav.Content = IsEngineering ? "Обзор" : "Помощник";
+        NavigationPanel.Visibility = IsEngineering ? Visibility.Visible : Visibility.Collapsed;
+        NavigationColumn.Width = IsEngineering ? new GridLength(220) : new GridLength(0);
 
         // В простом режиме остаются только понятные пользовательские сценарии.
         // Инженерный режим открывает полный набор инструментов и тех. протоколов.
