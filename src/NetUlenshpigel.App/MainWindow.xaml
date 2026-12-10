@@ -17,9 +17,9 @@
      <TextBlock Text="РАЗДЕЛЫ" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="8,4,0,12"/>
      <Button Content="Обзор" Tag="home" Click="Nav_Click"/>
      <Button Content="Проверка сети" Tag="network" Click="Nav_Click"/>
-     <Button Content="Маршрут / WinMTR" Tag="route" Click="Nav_Click"/>
-     <Button Content="Службы и драйверы" Tag="system" Click="Nav_Click"/>
-     <Button Content="Журнал и отчёты" Tag="logs" Click="Nav_Click"/>
+     <Button x:Name="RouteNav" Content="Маршрут / WinMTR" Tag="route" Click="Nav_Click" Visibility="Collapsed"/>
+     <Button x:Name="SystemNav" Content="Службы и драйверы" Tag="system" Click="Nav_Click" Visibility="Collapsed"/>
+     <Button x:Name="LogsNav" Content="Журнал и отчёты" Tag="logs" Click="Nav_Click" Visibility="Collapsed"/>
      <Button x:Name="ConsoleNav" Content="Инженерная консоль" Tag="console" Click="Nav_Click" Visibility="Collapsed"/>
     </StackPanel>
    </Border>
