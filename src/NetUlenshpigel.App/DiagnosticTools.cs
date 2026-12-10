@@ -121,7 +121,7 @@ internal static class DiagnosticTools
     {
         var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "ipconfig.exe", "route.exe", "arp.exe", "sc.exe", "pnputil.exe", "wevtutil.exe"
+            "ipconfig.exe", "route.exe", "arp.exe", "sc.exe", "pnputil.exe", "wevtutil.exe", "netcfg.exe"
         };
         if (!allowed.Contains(file)) return "Инструмент не входит в белый список.";
         try
