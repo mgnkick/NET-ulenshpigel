@@ -8,6 +8,8 @@ using System.Net.NetworkInformation;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using WpfMessageBox = System.Windows.MessageBox;
+using WpfButton = System.Windows.Controls.Button;
 
 namespace NetUlenshpigel;
 
@@ -71,7 +73,7 @@ public partial class MainWindow : Window
 
         AdminStatus.Text = "Права: обычный пользователь";
         AppendConsole("Приложение запущено без повышения прав.");
-        var choice = MessageBox.Show(
+        var choice = WpfMessageBox.Show(
             "NET-ulenshpigel запущен без прав администратора.\n\n" +
             "Для части инженерной диагностики (службы, драйверы и системные параметры) потребуются повышенные права.\n\n" +
             "Да — перезапустить программу от имени администратора.\n" +
@@ -99,7 +101,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Не удалось перезапустить программу с повышенными правами:\n" + ex.Message,
+                WpfMessageBox.Show("Не удалось перезапустить программу с повышенными правами:\n" + ex.Message,
                     "NET-ulenshpigel", MessageBoxButton.OK, MessageBoxImage.Warning);
                 AppendConsole("Ошибка повышения прав: " + ex.Message);
             }
@@ -156,7 +158,7 @@ public partial class MainWindow : Window
 
     private void Nav_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button button || button.Tag is not string page) return;
+        if (sender is not WpfButton button || button.Tag is not string page) return;
         HomePage.Visibility = page == "home" ? Visibility.Visible : Visibility.Collapsed;
         ConsolePage.Visibility = page == "console" && IsEngineering ? Visibility.Visible : Visibility.Collapsed;
         PlaceholderPage.Visibility = page is not "home" and not "console" ? Visibility.Visible : Visibility.Collapsed;
