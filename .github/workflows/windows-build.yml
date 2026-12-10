@@ -13,19 +13,30 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Setup .NET 10
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+
       - name: Restore
-        run: dotnet restore .\NET-ulenshpigel.sln
+        run: dotnet restore .\\NET-ulenshpigel.sln
+
       - name: Build
-        run: dotnet build .\NET-ulenshpigel.sln -c Release --no-restore
-      - name: Publish single EXE
-        run: dotnet publish .\src\NetUlenshpigel.App\NetUlenshpigel.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o .\artifacts\publish
-      - name: Upload executable
+        run: dotnet build .\\NET-ulenshpigel.sln -c Release --no-restore
+
+      - name: Publish self-contained application folder
+        run: dotnet publish .\\src\\NetUlenshpigel.App\\NetUlenshpigel.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o .\\artifacts\\app
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build Windows installer
+        run: '& "C:\\Program Files (x86)\\Inno Setup 6\\ISCC.exe" /DAppVersion=0.1.0 installer\\NET-ulenshpigel.iss'
+
+      - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
-          name: NET-ulenshpigel-win-x64
-          path: artifacts/publish/NET-ulenshpigel.exe
+          name: NET-ulenshpigel-Setup-win-x64
+          path: artifacts/installer/NET-ulenshpigel-Setup.exe
           if-no-files-found: error
