@@ -12,8 +12,8 @@
    <ToggleButton x:Name="ModeToggle" DockPanel.Dock="Right" Content="Простой режим" Width="160" Height="36" Checked="ModeToggle_Changed" Unchecked="ModeToggle_Changed"/>
   </DockPanel>
   <Grid Grid.Row="1">
-   <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-   <Border Grid.Column="0" Background="{StaticResource PanelBrush}" CornerRadius="12" Padding="12" Margin="0,0,14,0">
+   <Grid.ColumnDefinitions><ColumnDefinition x:Name="NavigationColumn" Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+   <Border x:Name="NavigationPanel" Grid.Column="0" Background="{StaticResource PanelBrush}" CornerRadius="12" Padding="12" Margin="0,0,14,0">
     <StackPanel x:Name="Navigation">
      <TextBlock Text="РАЗДЕЛЫ" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="8,4,0,12"/>
      <Button x:Name="HomeNav" Content="Помощник" Tag="home" Click="Nav_Click"/>
