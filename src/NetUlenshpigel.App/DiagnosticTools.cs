@@ -42,11 +42,12 @@ internal static class DiagnosticTools
         output.AppendLine("Потери ниже — доля проб без ICMP-ответа от конкретного хопа, а не доказательство потери транзитного трафика.");
         output.AppendLine();
         var reached = false;
+        int? destinationTtl = null;
         var lastSnapshot = "";
 
         for (var round = 1; round <= rounds && !cancellationToken.IsCancellationRequested; round++)
         {
-            for (var ttl = 1; ttl <= maxHops && !cancellationToken.IsCancellationRequested; ttl++)
+            for (var ttl = 1; ttl <= (destinationTtl ?? maxHops) && !cancellationToken.IsCancellationRequested; ttl++)
             {
                 var hop = hops[ttl - 1];
                 for (var probeIndex = 0; probeIndex < probesPerHop; probeIndex++)
@@ -70,7 +71,7 @@ internal static class DiagnosticTools
                                 hop.Times.Add(elapsed);
                                 hop.Address = reply.Address;
                             }
-                            if (reply.Status == IPStatus.Success) reached = true;
+                            if (reply.Status == IPStatus.Success) { reached = true; destinationTtl ??= ttl; }
                         }
                     }
                     catch (OperationCanceledException) { throw; }
