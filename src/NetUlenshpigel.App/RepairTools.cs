@@ -35,9 +35,7 @@ internal static class RepairTools
 
     public static async Task<string> RenewDhcpAsync()
     {
-        var release = await RunAsync("ipconfig.exe", new[] { "/release" });
-        var renew = await RunAsync("ipconfig.exe", new[] { "/renew" });
-        return "Освобождение адресов:\n" + release + "\n\nПолучение новых адресов:\n" + renew;
+        return await RunAsync("ipconfig.exe", new[] { "/renew" });
     }
 
     public static async Task<string> ResetWinsockAsync() =>
