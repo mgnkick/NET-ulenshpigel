@@ -3,14 +3,14 @@
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
  <Application.Resources>
-  <SolidColorBrush x:Key="BackgroundBrush" Color="#0B1220"/>
-  <SolidColorBrush x:Key="PanelBrush" Color="#121D2C"/>
-  <SolidColorBrush x:Key="AccentBrush" Color="#38BFA0"/>
-  <SolidColorBrush x:Key="TextBrush" Color="#F1F5F9"/>
-  <SolidColorBrush x:Key="MutedBrush" Color="#91A2B8"/>
-  <SolidColorBrush x:Key="BorderBrush" Color="#26364A"/>
-  <SolidColorBrush x:Key="ConsoleBackgroundBrush" Color="#080E18"/>
-  <SolidColorBrush x:Key="ConsoleTextBrush" Color="#A7F3D0"/>
+  <SolidColorBrush x:Key="BackgroundBrush" Color="#111418"/>
+  <SolidColorBrush x:Key="PanelBrush" Color="#1B2027"/>
+  <SolidColorBrush x:Key="AccentBrush" Color="#42D6C5"/>
+  <SolidColorBrush x:Key="TextBrush" Color="#F2F4F7"/>
+  <SolidColorBrush x:Key="MutedBrush" Color="#A2ABB7"/>
+  <SolidColorBrush x:Key="BorderBrush" Color="#343C47"/>
+  <SolidColorBrush x:Key="ConsoleBackgroundBrush" Color="#0B0E12"/>
+  <SolidColorBrush x:Key="ConsoleTextBrush" Color="#E8EDF2"/>
   <Style TargetType="{x:Type Button}">
    <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
    <Setter Property="Background" Value="{DynamicResource PanelBrush}"/>
@@ -28,7 +28,7 @@
        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
       </Border>
       <ControlTemplate.Triggers>
-       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonBorder" Property="Background" Value="#203247"/><Setter TargetName="ButtonBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonBorder" Property="Background" Value="#29343E"/><Setter TargetName="ButtonBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
        <Trigger Property="IsPressed" Value="True"><Setter TargetName="ButtonBorder" Property="Opacity" Value="0.76"/></Trigger>
        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="ButtonBorder" Property="Opacity" Value="0.4"/></Trigger>
       </ControlTemplate.Triggers>
