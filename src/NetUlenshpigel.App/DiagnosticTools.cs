@@ -227,13 +227,13 @@ internal static class DiagnosticTools
     {
         try
         {
-            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings");
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey("Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings");
             if (key is null) return "Раздел настроек пользователя не найден.";
             var enabled = Convert.ToInt32(key.GetValue("ProxyEnable", 0)) == 1;
             var server = Convert.ToString(key.GetValue("ProxyServer")) ?? "(не задан)";
             var autoConfig = Convert.ToString(key.GetValue("AutoConfigURL")) ?? "(не задан)";
             var autoDetect = Convert.ToInt32(key.GetValue("AutoDetect", 0)) == 1;
-            return $"Прокси включён: {enabled}\\nСервер: {server}\\nPAC URL: {autoConfig}\\nАвтоопределение: {autoDetect}";
+            return $"Прокси включён: {enabled}\nСервер: {server}\nPAC URL: {autoConfig}\nАвтоопределение: {autoDetect}";
         }
         catch (Exception ex) { return "Не удалось прочитать настройки прокси: " + ex.Message; }
     }
@@ -252,7 +252,7 @@ internal static class DiagnosticTools
     {
         var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "ipconfig.exe", "route.exe", "arp.exe", "sc.exe", "pnputil.exe", "wevtutil.exe", "netcfg.exe"
+            "ipconfig.exe", "route.exe", "arp.exe", "sc.exe", "pnputil.exe", "wevtutil.exe", "netcfg.exe", "netsh.exe"
         };
         if (!allowed.Contains(file)) return "Инструмент не входит в белый список.";
         try
