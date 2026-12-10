@@ -348,7 +348,7 @@ public partial class MainWindow : Window
         switch (command)
         {
             case "help":
-                AppendConsole("Команды: help, about, ipconfig, ping <узел>, dns <имя>, adapters, network, clear");
+                AppendConsole("Команды: help, about, clear, ipconfig, adapters, route, arp, ping <узел>, dns <имя>, tcp <узел> <порт>, trace <узел>, services, drivers, bindings, events, report");
                 break;
             case "about":
                 AppendConsole("NET-ulenshpigel 0.1.0 — локальная диагностика Windows.");
@@ -375,6 +375,37 @@ public partial class MainWindow : Window
             case "adapters":
             case "network":
                 AppendConsole(NetworkInventory.CreateReport());
+                break;
+            case "route":
+                AppendConsole(await DiagnosticTools.RunFixedToolAsync("route.exe", new[] { "print" }));
+                break;
+            case "arp":
+                AppendConsole(await DiagnosticTools.RunFixedToolAsync("arp.exe", new[] { "-a" }));
+                break;
+            case "tcp":
+                var tcpParts = argument.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (tcpParts.Length != 2 || !int.TryParse(tcpParts[1], out var tcpPort))
+                    AppendConsole("Использование: tcp <узел> <порт>");
+                else AppendConsole(await DiagnosticTools.TestTcpAsync(tcpParts[0], tcpPort));
+                break;
+            case "trace":
+                if (!DiagnosticTools.IsValidHost(argument)) AppendConsole("Использование: trace <узел>");
+                else AppendConsole(await DiagnosticTools.TraceRouteAsync(argument));
+                break;
+            case "services":
+                AppendConsole(await DiagnosticTools.RunFixedToolAsync("sc.exe", new[] { "query", "type=", "service", "state=", "all" }));
+                break;
+            case "drivers":
+                AppendConsole(await DiagnosticTools.RunFixedToolAsync("pnputil.exe", new[] { "/enum-devices", "/class", "Net" }));
+                break;
+            case "bindings":
+                AppendConsole(await DiagnosticTools.RunFixedToolAsync("netcfg.exe", new[] { "-s", "n" }));
+                break;
+            case "events":
+                AppendConsole(await DiagnosticTools.RunFixedToolAsync("wevtutil.exe", new[] { "qe", "System", "/c:30", "/rd:true", "/f:text" }));
+                break;
+            case "report":
+                AppendConsole("Отчёт: " + await DiagnosticTools.ExportReportAsync());
                 break;
             default:
                 AppendConsole("Неизвестная команда. Введите help. Произвольный запуск команд отключён.");
