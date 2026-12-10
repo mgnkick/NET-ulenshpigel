@@ -184,21 +184,26 @@ internal static class DiagnosticTools
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 CreateNoWindow = true,
-                StandardOutputEncoding = CommandOutputEncoding.Current,
-                StandardErrorEncoding = CommandOutputEncoding.Current
             };
             foreach (var arg in args) psi.ArgumentList.Add(arg);
             using var process = Process.Start(psi);
             if (process is null) return $"Не удалось запустить {file}.";
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(25));
-            var stdout = process.StandardOutput.ReadToEndAsync(cts.Token);
-            var stderr = process.StandardError.ReadToEndAsync(cts.Token);
+            var stdout = ReadStreamBytesAsync(process.StandardOutput.BaseStream, cts.Token);
+            var stderr = ReadStreamBytesAsync(process.StandardError.BaseStream, cts.Token);
             await process.WaitForExitAsync(cts.Token);
-            var output = await stdout;
-            var error = await stderr;
+            var output = CommandOutputEncoding.Decode(await stdout);
+            var error = CommandOutputEncoding.Decode(await stderr);
             return string.Join(Environment.NewLine, new[] { output, error }.Where(s => !string.IsNullOrWhiteSpace(s))).Trim();
         }
         catch (Exception ex) { return $"{file}: {ex.Message}"; }
+    }
+
+    private static async Task<byte[]> ReadStreamBytesAsync(Stream stream, CancellationToken cancellationToken)
+    {
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer, cancellationToken);
+        return buffer.ToArray();
     }
 
     public static async Task<string> ExportReportAsync()
