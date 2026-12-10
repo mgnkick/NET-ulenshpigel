@@ -401,7 +401,7 @@ public partial class MainWindow : Window
         switch (command)
         {
             case "help":
-                AppendConsole("Команды: help, about, clear, ipconfig, adapters, route, arp, ping <узел>, dns <имя>, tcp <узел> <порт>, trace <узел>, services, drivers, bindings, events, report");
+                AppendConsole("Команды: help, about, clear, ipconfig, adapters, route, arp, ping <узел>, dns <имя>, tcp <узел> <порт>, trace <узел>, services, drivers, bindings, events, report, flushdns, renewdhcp, resetwinsock, restartservice <служба>, restartadapter <имя>");
                 break;
             case "about":
                 AppendConsole("NET-ulenshpigel 0.1.0 — локальная диагностика Windows.");
@@ -459,6 +459,23 @@ public partial class MainWindow : Window
                 break;
             case "report":
                 AppendConsole("Отчёт: " + await DiagnosticTools.ExportReportAsync());
+                break;
+            case "flushdns":
+                AppendConsole(await RepairTools.FlushDnsAsync());
+                break;
+            case "renewdhcp":
+                AppendConsole(await RepairTools.RenewDhcpAsync());
+                break;
+            case "resetwinsock":
+                AppendConsole(await RepairTools.ResetWinsockAsync());
+                break;
+            case "restartservice":
+                if (string.IsNullOrWhiteSpace(argument)) AppendConsole("Укажите разрешённое имя службы: DNS-клиент, DHCP-клиент, Автонастройка WLAN, Служба сведений о сети, Список сетей.");
+                else AppendConsole(await RepairTools.RestartServiceAsync(argument));
+                break;
+            case "restartadapter":
+                if (string.IsNullOrWhiteSpace(argument)) AppendConsole("Использование: restartadapter <точное имя адаптера>");
+                else AppendConsole(await RepairTools.RestartAdapterAsync(argument));
                 break;
             default:
                 AppendConsole("Неизвестная команда. Введите help. Произвольный запуск команд отключён.");
