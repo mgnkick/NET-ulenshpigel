@@ -16,9 +16,9 @@
    <Border Grid.Column="0" Background="{StaticResource PanelBrush}" CornerRadius="12" Padding="12" Margin="0,0,14,0">
     <StackPanel x:Name="Navigation">
      <TextBlock Text="РАЗДЕЛЫ" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="8,4,0,12"/>
-     <Button Content="Обзор" Tag="home" Click="Nav_Click"/>
-     <Button Content="Проверка сети" Tag="network" Click="Nav_Click"/>
-     <Button Content="Восстановление" Tag="recovery" Click="Nav_Click"/>
+     <Button x:Name="HomeNav" Content="Помощник" Tag="home" Click="Nav_Click"/>
+     <Button x:Name="NetworkNav" Content="Проверка сети" Tag="network" Click="Nav_Click"/>
+     <Button x:Name="RecoveryNav" Content="Восстановление" Tag="recovery" Click="Nav_Click"/>
      <Button x:Name="RouteNav" Content="Маршрут / WinMTR" Tag="route" Click="Nav_Click"/>
      <Button x:Name="SystemNav" Content="Службы и драйверы" Tag="system" Click="Nav_Click"/>
      <Button x:Name="LogsNav" Content="Журнал и отчёты" Tag="logs" Click="Nav_Click"/>
@@ -28,16 +28,16 @@
    <Border Grid.Column="1" Background="{StaticResource PanelBrush}" CornerRadius="12" Padding="24">
     <Grid>
      <StackPanel x:Name="HomePage">
-      <TextBlock Text="Добро пожаловать!" FontSize="27" FontWeight="SemiBold"/>
-      <TextBlock Text="Начните с быстрой проверки. Программа проверит основные компоненты подключения и объяснит результат." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,8,0,22"/>
+      <TextBlock x:Name="HomeTitle" Text="Чем помочь?" FontSize="30" FontWeight="SemiBold"/>
+      <TextBlock x:Name="HomeDescription" Text="Выберите проблему. Я проверю подключение, найду вероятную причину и предложу следующий шаг." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" FontSize="16" LineHeight="24" Margin="0,10,0,24"/>
       <WrapPanel>
-       <Button Content="Не работает интернет — проверить" Padding="24,16" MinHeight="58" FontSize="16" FontWeight="SemiBold" Background="{StaticResource AccentBrush}" Foreground="#08150F" Click="QuickCheck_Click"/>
-       <Button Content="Проверить DNS" Padding="20,14" Click="DnsCheck_Click"/>
-       <Button Content="Собрать отчёт" Padding="20,14" Click="Report_Click"/>
+       <Button Content="Не работает интернет" Padding="24,16" MinHeight="58" FontSize="16" FontWeight="SemiBold" Background="{StaticResource AccentBrush}" Foreground="#08150F" Click="QuickCheck_Click"/>
+       <Button Content="Не открываются сайты — проверить DNS" Padding="20,14" Click="DnsCheck_Click"/>
+       <Button Content="Подготовить отчёт для поддержки" Padding="20,14" Click="Report_Click"/>
        <Button x:Name="RepairActionButton" Content="Применить предложенное исправление" Padding="20,14" Click="ApplySuggestedRepair_Click" Visibility="Collapsed"/>
       </WrapPanel>
-      <TextBlock Text="РЕЗУЛЬТАТ ДИАГНОСТИКИ" Foreground="{StaticResource MutedBrush}" FontSize="13" FontWeight="SemiBold" Margin="0,26,0,10"/>
-      <Border Background="{StaticResource ConsoleBackgroundBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="24" MinHeight="176" Margin="0,0,0,8"><StackPanel><TextBlock x:Name="ResultText" Text="Пока проверок не выполнялось." TextWrapping="Wrap" FontSize="19" FontWeight="SemiBold" LineHeight="28"/><TextBlock x:Name="RecommendationText" Text="" TextWrapping="Wrap" Margin="0,14,0,0" Foreground="{StaticResource MutedBrush}" FontSize="16" LineHeight="24"/></StackPanel></Border>
+      <TextBlock Text="ЧТО ПОКАЗАЛА ПРОВЕРКА" Foreground="{StaticResource MutedBrush}" FontSize="13" FontWeight="SemiBold" Margin="0,26,0,10"/>
+      <Border Background="{StaticResource ConsoleBackgroundBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="24" MinHeight="210" Margin="0,0,0,8"><StackPanel><TextBlock x:Name="ResultText" Text="Пока проверок не выполнялось." TextWrapping="Wrap" FontSize="19" FontWeight="SemiBold" LineHeight="28"/><TextBlock x:Name="RecommendationText" Text="" TextWrapping="Wrap" Margin="0,14,0,0" Foreground="{StaticResource MutedBrush}" FontSize="16" LineHeight="24"/></StackPanel></Border>
      </StackPanel>
      <Grid x:Name="ConsolePage" Visibility="Collapsed">
       <Grid.RowDefinitions>
