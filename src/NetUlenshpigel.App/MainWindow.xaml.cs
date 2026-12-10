@@ -168,16 +168,35 @@ public partial class MainWindow : Window
     private void ModeToggle_Changed(object sender, RoutedEventArgs e)
     {
         if (ConsoleNav is null) return;
-        ModeToggle.Content = IsEngineering ? "Инженерный режим" : "Простой режим";
+        ModeToggle.Content = IsEngineering ? "Вернуться в простой режим" : "Инженерный режим";
+        HomeNav.Content = IsEngineering ? "Обзор" : "Помощник";
+
+        // В простом режиме остаются только понятные пользовательские сценарии.
+        // Инженерный режим открывает полный набор инструментов и тех. протоколов.
+        NetworkNav.Visibility = IsEngineering ? Visibility.Visible : Visibility.Collapsed;
+        RecoveryNav.Visibility = IsEngineering ? Visibility.Visible : Visibility.Collapsed;
+        RouteNav.Visibility = IsEngineering ? Visibility.Visible : Visibility.Collapsed;
+        SystemNav.Visibility = IsEngineering ? Visibility.Visible : Visibility.Collapsed;
+        LogsNav.Visibility = IsEngineering ? Visibility.Visible : Visibility.Collapsed;
         ConsoleNav.Visibility = IsEngineering ? Visibility.Visible : Visibility.Collapsed;
-        RouteNav.Visibility = Visibility.Visible;
-        SystemNav.Visibility = Visibility.Visible;
-        LogsNav.Visibility = Visibility.Visible;
-        if (!IsEngineering && ConsolePage.Visibility == Visibility.Visible)
+
+        HomeTitle.Text = IsEngineering ? "Обзор диагностики" : "Чем помочь?";
+        HomeDescription.Text = IsEngineering
+            ? "Сводка состояния подключения и быстрый доступ к диагностическим сценариям. Подробные инструменты находятся в разделах слева."
+            : "Выберите проблему. Я проверю подключение, найду вероятную причину и предложу понятный следующий шаг.";
+
+        if (!IsEngineering &&
+            (ConsolePage.Visibility == Visibility.Visible ||
+             PlaceholderPage.Visibility == Visibility.Visible))
         {
             HomePage.Visibility = Visibility.Visible;
             ConsolePage.Visibility = Visibility.Collapsed;
             PlaceholderPage.Visibility = Visibility.Collapsed;
+            NetworkToolsPage.Visibility = Visibility.Collapsed;
+            RecoveryToolsPage.Visibility = Visibility.Collapsed;
+            RouteToolsPage.Visibility = Visibility.Collapsed;
+            SystemToolsPage.Visibility = Visibility.Collapsed;
+            LogsToolsPage.Visibility = Visibility.Collapsed;
         }
     }
 
