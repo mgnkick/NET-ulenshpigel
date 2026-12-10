@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using Microsoft.Win32;
 
@@ -5,17 +6,60 @@ namespace NetUlenshpigel;
 
 public partial class App : System.Windows.Application
 {
+    private static readonly string LogDirectory = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "NET-ulenshpigel", "Logs");
+
     protected override void OnStartup(StartupEventArgs e)
     {
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
+        AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
         base.OnStartup(e);
         ApplyWindowsTheme();
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
+        WriteStartupLog("Application startup completed.");
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
         SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
+        WriteStartupLog("Application exit.");
         base.OnExit(e);
+    }
+
+    private void OnDispatcherUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
+    {
+        WriteStartupLog("Unhandled WPF exception", e.Exception);
+        try
+        {
+            System.Windows.MessageBox.Show(
+                "В программе произошла ошибка. Подробности сохранены в журнале:\n" +
+                Path.Combine(LogDirectory, "startup.log"),
+                "NET-ulenshpigel — ошибка",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+        catch { }
+        e.Handled = true;
+    }
+
+    private void OnDomainUnhandledException(object? sender, UnhandledExceptionEventArgs e)
+    {
+        WriteStartupLog("Unhandled application-domain exception", e.ExceptionObject as Exception);
+    }
+
+    private static void WriteStartupLog(string message, Exception? exception = null)
+    {
+        try
+        {
+            Directory.CreateDirectory(LogDirectory);
+            File.AppendAllText(
+                Path.Combine(LogDirectory, "startup.log"),
+                $"[{DateTimeOffset.Now:O}] {message}{Environment.NewLine}" +
+                (exception is null ? string.Empty : exception + Environment.NewLine) +
+                Environment.NewLine);
+        }
+        catch { }
     }
 
     private void OnUserPreferenceChanged(object? sender, UserPreferenceChangedEventArgs e)
@@ -29,7 +73,7 @@ public partial class App : System.Windows.Application
         var useLightTheme = false;
         try
         {
-            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize");
             useLightTheme = Convert.ToInt32(key?.GetValue("AppsUseLightTheme", 0)) == 1;
         }
         catch
