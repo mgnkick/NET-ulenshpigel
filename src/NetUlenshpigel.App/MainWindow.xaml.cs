@@ -1,4 +1,7 @@
 using System.IO;
+using System.ComponentModel;
+using System.Security.Principal;
+using Forms = System.Windows.Forms;
 using System.Diagnostics;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -11,12 +14,134 @@ namespace NetUlenshpigel;
 public partial class MainWindow : Window
 {
     private bool IsEngineering => ModeToggle.IsChecked == true;
+    private readonly Forms.NotifyIcon _trayIcon;
+    private bool _allowExit;
+    private bool _adminCheckDone;
 
     public MainWindow()
     {
         InitializeComponent();
+
+        var trayMenu = new Forms.ContextMenuStrip();
+        trayMenu.Items.Add("Открыть NET-ulenshpigel", null, (_, _) => RestoreFromTray());
+        trayMenu.Items.Add(new Forms.ToolStripSeparator());
+        trayMenu.Items.Add("Полностью выйти", null, (_, _) => ExitApplication());
+        _trayIcon = new Forms.NotifyIcon
+        {
+            Icon = System.Drawing.SystemIcons.Application,
+            Text = "NET-ulenshpigel",
+            ContextMenuStrip = trayMenu,
+            Visible = true
+        };
+        _trayIcon.DoubleClick += (_, _) => RestoreFromTray();
+
         AppendConsole("NET-ulenshpigel 0.1.0 — локальная инженерная консоль");
         AppendConsole("Введите help для справки.");
+    }
+
+
+    private async void Window_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (_adminCheckDone) return;
+        _adminCheckDone = true;
+        await CheckAdministratorRightsAsync();
+    }
+
+    private Task CheckAdministratorRightsAsync()
+    {
+        var isAdministrator = false;
+        try
+        {
+            using var identity = WindowsIdentity.GetCurrent();
+            isAdministrator = new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+        }
+        catch (Exception ex)
+        {
+            AdminStatus.Text = "Права: не удалось проверить";
+            AppendConsole("Не удалось проверить права администратора: " + ex.Message);
+            return Task.CompletedTask;
+        }
+
+        if (isAdministrator)
+        {
+            AdminStatus.Text = "Права: администратор";
+            AppendConsole("Приложение запущено с правами администратора.");
+            return Task.CompletedTask;
+        }
+
+        AdminStatus.Text = "Права: обычный пользователь";
+        AppendConsole("Приложение запущено без повышения прав.");
+        var choice = MessageBox.Show(
+            "NET-ulenshpigel запущен без прав администратора.\n\n" +
+            "Для части инженерной диагностики (службы, драйверы и системные параметры) потребуются повышенные права.\n\n" +
+            "Да — перезапустить программу от имени администратора.\n" +
+            "Нет — продолжить в обычном режиме.",
+            "Проверка прав NET-ulenshpigel",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question,
+            MessageBoxResult.Yes);
+
+        if (choice == MessageBoxResult.Yes)
+        {
+            try
+            {
+                var executable = Environment.ProcessPath;
+                if (string.IsNullOrWhiteSpace(executable))
+                    throw new InvalidOperationException("Не удалось определить путь к исполняемому файлу.");
+                Process.Start(new ProcessStartInfo(executable) { UseShellExecute = true, Verb = "runas" });
+                _allowExit = true;
+                Close();
+            }
+            catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
+            {
+                AppendConsole("Запрос UAC отменён. Продолжаем без прав администратора.");
+                AdminStatus.Text = "Права: обычный пользователь";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Не удалось перезапустить программу с повышенными правами:\n" + ex.Message,
+                    "NET-ulenshpigel", MessageBoxButton.OK, MessageBoxImage.Warning);
+                AppendConsole("Ошибка повышения прав: " + ex.Message);
+            }
+        }
+        return Task.CompletedTask;
+    }
+
+    private void Window_StateChanged(object? sender, EventArgs e)
+    {
+        if (WindowState != WindowState.Minimized) return;
+        Hide();
+        ShowInTaskbar = false;
+        _trayIcon.ShowBalloonTip(1800, "NET-ulenshpigel",
+            "Программа продолжает работать в системном трее.", Forms.ToolTipIcon.Info);
+    }
+
+    private void Window_Closing(object? sender, CancelEventArgs e)
+    {
+        if (_allowExit)
+        {
+            _trayIcon.Visible = false;
+            _trayIcon.Dispose();
+            _trayIcon.ContextMenuStrip?.Dispose();
+            return;
+        }
+        e.Cancel = true;
+        Hide();
+        ShowInTaskbar = false;
+    }
+
+    private void RestoreFromTray()
+    {
+        Show();
+        ShowInTaskbar = true;
+        WindowState = WindowState.Normal;
+        Activate();
+    }
+
+    private void ExitApplication()
+    {
+        _allowExit = true;
+        Close();
     }
 
     private void ModeToggle_Changed(object sender, RoutedEventArgs e)
