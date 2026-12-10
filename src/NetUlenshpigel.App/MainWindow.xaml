@@ -43,11 +43,13 @@
       <Grid.RowDefinitions>
        <RowDefinition Height="Auto"/>
        <RowDefinition Height="Auto"/>
-       <RowDefinition Height="Auto"/>\n       <RowDefinition Height="*"/>
+       <RowDefinition Height="Auto"/>
+       <RowDefinition Height="*"/>
        <RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
       <TextBlock Grid.Row="0" Text="Инженерная консоль" FontSize="25" FontWeight="SemiBold"/>
-      <TextBlock Grid.Row="1" Text="Введите help для списка встроенных команд. Произвольный запуск команд оболочки отключён." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,6,0,4"/>\n      <Border Grid.Row="2" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="7" Padding="8" Margin="0,6,0,10">
+      <TextBlock Grid.Row="1" Text="Введите help для списка встроенных команд. Произвольный запуск команд оболочки отключён." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,6,0,4"/>
+      <Border Grid.Row="2" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="7" Padding="8" Margin="0,6,0,10">
        <WrapPanel>
         <TextBlock Text="ЛЕГЕНДА  " Foreground="{DynamicResource MutedBrush}" FontWeight="SemiBold" Margin="0,0,10,0"/>
         <TextBlock Text="● Хорошо" Foreground="#35C98A" Margin="0,0,14,0"/>
