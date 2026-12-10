@@ -19,6 +19,12 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Generate application icon
+        shell: pwsh
+        run: |
+          choco install imagemagick --no-progress -y
+          magick -background none .\\assets\\net-ulenshpigel.svg -resize 256x256 .\\src\\NetUlenshpigel.App\\app.ico
+
       - name: Restore
         run: dotnet restore .\\NET-ulenshpigel.sln
 
