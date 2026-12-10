@@ -86,24 +86,36 @@
         <RichTextBox Grid.Row="1" x:Name="NetworkOutput" IsReadOnly="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="{StaticResource ConsoleBackgroundBrush}" Foreground="{StaticResource TextBrush}" BorderBrush="{StaticResource BorderBrush}" Padding="12" FontFamily="Consolas"><FlowDocument PagePadding="0"/></RichTextBox>
        </Grid>
        <Grid x:Name="RouteToolsPage" Visibility="Collapsed">
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-        <DockPanel Grid.Row="0" Margin="0,0,0,8">
-         <Button DockPanel.Dock="Right" x:Name="TraceButton" Content="Начать MTR" Click="Trace_Click"/>
-         <TextBox x:Name="TraceHostInput" Text="1.1.1.1" Width="260" Height="36" VerticalContentAlignment="Center" Margin="0,0,8,8"/>
-         <TextBlock Text="Узел назначения" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="0,0,8,8"/>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <DockPanel Grid.Row="0" Margin="0,0,0,10" LastChildFill="True">
+         <Button DockPanel.Dock="Right" x:Name="TraceButton" Content="Начать MTR" Click="Trace_Click" MinWidth="132"/>
+         <TextBox x:Name="TraceHostInput" Text="1.1.1.1" Height="38" VerticalContentAlignment="Center" Margin="0,0,10,8"/>
+         <TextBlock Text="Узел назначения" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="0,0,10,8"/>
         </DockPanel>
-        <WrapPanel Grid.Row="1" Margin="0,0,0,8">
+        <Grid Grid.Row="1" Margin="0,0,0,8">
+         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="260"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+         <TextBlock Text="Профиль нагрузки" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="0,0,10,8"/>
+         <ComboBox x:Name="TracePresetPicker" Grid.Column="1" Height="36" SelectedIndex="1" SelectionChanged="TracePreset_Changed" Margin="0,0,12,8">
+          <ComboBoxItem Content="Щадящий — минимум проб"/><ComboBoxItem Content="Обычный — рекомендуется"/><ComboBoxItem Content="Подробный — больше статистики"/><ComboBoxItem Content="Агрессивный — высокая нагрузка"/><ComboBoxItem Content="Ручной — свои параметры"/>
+         </ComboBox>
+         <TextBlock x:Name="TracePresetDescription" Grid.Column="2" Text="Сбалансированная проверка для повседневной диагностики." TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"/>
+        </Grid>
+        <WrapPanel Grid.Row="2" Margin="0,0,0,2">
          <TextBlock Text="Хопы" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="0,0,6,8"/>
-         <TextBox x:Name="TraceMaxHopsInput" Text="24" Width="54" Height="32" VerticalContentAlignment="Center" Margin="0,0,12,8"/>
+         <TextBox x:Name="TraceMaxHopsInput" Text="20" Width="64" Height="36" VerticalContentAlignment="Center" Margin="0,0,14,8"/>
          <TextBlock Text="Проб/хоп" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="0,0,6,8"/>
-         <TextBox x:Name="TraceProbesInput" Text="3" Width="54" Height="32" VerticalContentAlignment="Center" Margin="0,0,12,8"/>
+         <TextBox x:Name="TraceProbesInput" Text="2" Width="64" Height="36" VerticalContentAlignment="Center" Margin="0,0,14,8"/>
          <TextBlock Text="Циклы" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="0,0,6,8"/>
-         <TextBox x:Name="TraceRoundsInput" Text="5" Width="54" Height="32" VerticalContentAlignment="Center" Margin="0,0,12,8"/>
+         <TextBox x:Name="TraceRoundsInput" Text="4" Width="64" Height="36" VerticalContentAlignment="Center" Margin="0,0,14,8"/>
          <TextBlock Text="Тайм-аут, мс" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="0,0,6,8"/>
-         <TextBox x:Name="TraceTimeoutInput" Text="1400" Width="72" Height="32" VerticalContentAlignment="Center" Margin="0,0,12,8"/>
-         <CheckBox x:Name="TraceResolveNames" Content="Определять DNS-имена" IsChecked="True" VerticalAlignment="Center" Margin="0,0,12,8"/>
+         <TextBox x:Name="TraceTimeoutInput" Text="1000" Width="78" Height="36" VerticalContentAlignment="Center" Margin="0,0,14,8"/>
+         <CheckBox x:Name="TraceResolveNames" Content="DNS-имена" IsChecked="False" VerticalAlignment="Center" Margin="0,0,12,8"/>
         </WrapPanel>
-        <RichTextBox Grid.Row="2" x:Name="TraceOutput" IsReadOnly="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Background="{StaticResource ConsoleBackgroundBrush}" Foreground="{StaticResource ConsoleTextBrush}" BorderBrush="{StaticResource BorderBrush}" Padding="12" FontFamily="Consolas"><FlowDocument PagePadding="0"/></RichTextBox>
+        <DockPanel Grid.Row="3" Margin="0,0,0,8">
+         <TextBlock x:Name="TraceStatusText" Text="Готов к измерению • автоматическая остановка через 2 минуты" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+         <ProgressBar x:Name="TraceProgress" DockPanel.Dock="Right" Width="150" Height="7" IsIndeterminate="False" VerticalAlignment="Center" Margin="12,0,0,0"/>
+        </DockPanel>
+        <RichTextBox Grid.Row="4" x:Name="TraceOutput" IsReadOnly="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Background="{StaticResource ConsoleBackgroundBrush}" Foreground="{StaticResource ConsoleTextBrush}" BorderBrush="{StaticResource BorderBrush}" Padding="12" FontFamily="Consolas"><FlowDocument PagePadding="0"/></RichTextBox>
        </Grid>
        <Grid x:Name="SystemToolsPage" Visibility="Collapsed">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
