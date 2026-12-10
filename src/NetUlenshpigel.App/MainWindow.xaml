@@ -33,7 +33,7 @@
       <WrapPanel>
        <Button Content="Не работает интернет" Padding="24,16" MinHeight="58" FontSize="16" FontWeight="SemiBold" Background="{StaticResource AccentBrush}" Foreground="#08150F" Click="QuickCheck_Click"/>
        <Button Content="Не открываются сайты — проверить DNS" Padding="20,14" Click="DnsCheck_Click"/>
-       <Button Content="Подготовить отчёт для поддержки" Padding="20,14" Click="Report_Click"/>
+       <Button x:Name="HomeReportButton" Content="Подготовить полный отчёт" Padding="20,14" Click="Report_Click"/>
        <Button x:Name="RepairActionButton" Content="Применить предложенное исправление" Padding="20,14" Click="ApplySuggestedRepair_Click" Visibility="Collapsed"/>
       </WrapPanel>
       <TextBlock Text="ЧТО ПОКАЗАЛА ПРОВЕРКА" Foreground="{StaticResource MutedBrush}" FontSize="13" FontWeight="SemiBold" Margin="0,26,0,10"/>
@@ -131,7 +131,7 @@
         <WrapPanel Grid.Row="0">
          <Button Content="Системные события" Click="SystemEvents_Click"/>
          <Button Content="События сети" Click="NetworkEvents_Click"/>
-         <Button Content="Экспорт ZIP-отчёта" Click="Report_Click"/>
+         <Button x:Name="LogsReportButton" Content="Собрать и сохранить полный ZIP-отчёт" Click="Report_Click"/>
         </WrapPanel>
         <RichTextBox Grid.Row="1" x:Name="LogsOutput" IsReadOnly="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="{StaticResource ConsoleBackgroundBrush}" Foreground="{StaticResource TextBrush}" BorderBrush="{StaticResource BorderBrush}" Padding="12" FontFamily="Consolas"><FlowDocument PagePadding="0"/></RichTextBox>
        </Grid>
@@ -142,6 +142,8 @@
   </Grid>
   <DockPanel Grid.Row="2" Margin="0,12,0,0">
    <TextBlock Text="Локальный режим • Тема Windows: автоматически" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
+   <ProgressBar x:Name="ReportProgressBar" DockPanel.Dock="Right" Width="150" Height="7" IsIndeterminate="True" Visibility="Collapsed" Margin="12,0,12,0" VerticalAlignment="Center"/>
+   <TextBlock x:Name="ReportStatusText" DockPanel.Dock="Right" Text="" Foreground="{StaticResource MutedBrush}" FontSize="11" Visibility="Collapsed" VerticalAlignment="Center" Margin="0,0,12,0"/>
    <TextBlock x:Name="AdminStatus" DockPanel.Dock="Right" Text="Права: проверка..." Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,0,18,0"/>
    <TextBlock DockPanel.Dock="Right" Text="Preview 0.1.0" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
   </DockPanel>
