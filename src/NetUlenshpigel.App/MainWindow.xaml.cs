@@ -157,7 +157,9 @@ public partial class MainWindow : Window
         SystemNav.Visibility = Visibility.Visible;
         LogsNav.Visibility = Visibility.Visible;
         if (!IsEngineering && ConsolePage.Visibility == Visibility.Visible)
-            Nav_Click(HomeNavButton, new RoutedEventArgs());
+            HomePage.Visibility = Visibility.Visible;
+            ConsolePage.Visibility = Visibility.Collapsed;
+            PlaceholderPage.Visibility = Visibility.Collapsed;
     }
 
     private void Nav_Click(object sender, RoutedEventArgs e)
