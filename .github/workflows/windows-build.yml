@@ -23,7 +23,7 @@ jobs:
         shell: pwsh
         run: |
           choco install imagemagick --no-progress -y
-          magick -background none .\\assets\\net-ulenshpigel.svg -resize 256x256 .\\src\\NetUlenshpigel.App\\app.ico
+          magick -background none .\\assets\\net-ulenshpigel.svg -define icon:auto-resize=256,128,64,48,32,16 .\\src\\NetUlenshpigel.App\\app.ico
 
       - name: Restore
         run: dotnet restore .\\NET-ulenshpigel.sln
