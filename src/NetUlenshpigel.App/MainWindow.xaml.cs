@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     private bool _allowExit;
     private bool _adminCheckDone;
     private CancellationTokenSource? _traceCancellation;
+    private ConnectivityResult? _lastConnectivityResult;
 
     public MainWindow()
     {
@@ -267,19 +268,90 @@ public partial class MainWindow : Window
 
     private async void QuickCheck_Click(object sender, RoutedEventArgs e)
     {
-        ResultText.Text = "Выполняется проверка...";
-        var gateway = NetworkInterface.GetAllNetworkInterfaces()
-            .Where(n => n.OperationalStatus == OperationalStatus.Up)
-            .SelectMany(n => n.GetIPProperties().GatewayAddresses)
-            .Select(g => g.Address)
-            .FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork);
+        await RunConnectivityDiagnosisAsync();
+    }
 
-        var first = await ProbeAsync("1.1.1.1");
-        var second = await ProbeAsync("8.8.8.8");
-        ResultText.Text = $"Шлюз: {gateway?.ToString() ?? "не обнаружен"}\n" +
-            $"1.1.1.1: {FormatProbe(first)}\n8.8.8.8: {FormatProbe(second)}\n\n" +
-            ExplainConnectivity(gateway, first, second);
-        AppendConsole("Выполнена быстрая проверка подключения.");
+    private async Task RunConnectivityDiagnosisAsync()
+    {
+        ResultText.Text = "Проверяем адаптер, IP-конфигурацию, шлюз, внешний TCP-доступ и DNS...";
+        RecommendationText.Text = "";
+        RepairActionButton.Visibility = Visibility.Collapsed;
+        try
+        {
+            _lastConnectivityResult = await ConnectivityDiagnostics.RunAsync();
+            ResultText.Text = _lastConnectivityResult.Summary + "\\n\\n" +
+                _lastConnectivityResult.Diagnosis;
+            RecommendationText.Text = "Рекомендация: " + _lastConnectivityResult.Recommendation;
+            RepairActionButton.Visibility = _lastConnectivityResult.SuggestedRepair == SuggestedRepair.None
+                ? Visibility.Collapsed : Visibility.Visible;
+            RepairActionButton.IsEnabled = true;
+
+            AppendConsole("=== МАСТЕР ДИАГНОСТИКИ ПОДКЛЮЧЕНИЯ ===");
+            AppendConsole(_lastConnectivityResult.Protocol);
+            AppendConsole("ИТОГ: " + _lastConnectivityResult.Summary);
+            AppendConsole("РЕКОМЕНДАЦИЯ: " + _lastConnectivityResult.Recommendation);
+            AppendConsole("======================================");
+        }
+        catch (OperationCanceledException)
+        {
+            ResultText.Text = "Диагностика отменена.";
+        }
+        catch (Exception ex)
+        {
+            ResultText.Text = "Не удалось выполнить диагностику: " + ex.Message;
+            AppendConsole("Ошибка мастера диагностики: " + ex);
+        }
+    }
+
+    private async void ApplySuggestedRepair_Click(object sender, RoutedEventArgs e)
+    {
+        if (_lastConnectivityResult is null) return;
+        var result = _lastConnectivityResult;
+        string operationResult;
+
+        switch (result.SuggestedRepair)
+        {
+            case SuggestedRepair.FlushDns:
+                if (!ConfirmSystemAction("Очистка DNS-кэша",
+                    "Будет очищен локальный DNS-кэш Windows. Продолжить?")) return;
+                RepairActionButton.IsEnabled = false;
+                RecoveryOutput.Text = "Очищаем DNS-кэш...";
+                operationResult = await RepairTools.FlushDnsAsync();
+                break;
+
+            case SuggestedRepair.RenewDhcp:
+                if (!EnsureAdministratorForRecovery()) return;
+                if (!ConfirmSystemAction("Обновление DHCP",
+                    "Windows запросит новые IP-параметры. Подключение может временно прерваться. Продолжить?")) return;
+                RepairActionButton.IsEnabled = false;
+                RecoveryOutput.Text = "Обновляем DHCP-адреса...";
+                operationResult = await RepairTools.RenewDhcpAsync();
+                break;
+
+            case SuggestedRepair.RestartAdapter:
+                if (!EnsureAdministratorForRecovery()) return;
+                if (string.IsNullOrWhiteSpace(result.AdapterName))
+                {
+                    ResultText.Text = "Не удалось определить адаптер для перезапуска. Проверьте подключение вручную.";
+                    return;
+                }
+                if (!ConfirmSystemAction("Перезапуск сетевого адаптера",
+                    $"Перезапустить адаптер «{result.AdapterName}»? Сеть временно отключится.")) return;
+                RepairActionButton.IsEnabled = false;
+                RecoveryOutput.Text = $"Перезапускаем адаптер {result.AdapterName}...";
+                operationResult = await RepairTools.RestartAdapterAsync(result.AdapterName);
+                break;
+
+            default:
+                return;
+        }
+
+        AppendConsole("=== РЕЗУЛЬТАТ ИСПРАВЛЕНИЯ ===");
+        AppendConsole(operationResult);
+        RecoveryOutput.Text = operationResult;
+        ResultText.Text = "Исправление выполнено. Повторно проверяем подключение...";
+        await Task.Delay(1200);
+        await RunConnectivityDiagnosisAsync();
     }
 
     private async void DnsCheck_Click(object sender, RoutedEventArgs e)
