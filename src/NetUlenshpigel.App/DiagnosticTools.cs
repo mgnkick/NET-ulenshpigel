@@ -152,21 +152,100 @@ internal static class DiagnosticTools
         catch (Exception ex) { return $"TCP {host}:{port} — ошибка подключения: {ex.Message}"; }
     }
 
-    public static async Task<string> CreateFullReportAsync()
+    public static async Task<string> CreateFullReportAsync(IProgress<string>? progress = null)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("NET-ulenshpigel — диагностический отчёт");
+        sb.AppendLine("NET-ulenshpigel — ПОЛНЫЙ ДИАГНОСТИЧЕСКИЙ ОТЧЁТ");
         sb.AppendLine($"Дата: {DateTimeOffset.Now:O}");
         sb.AppendLine($"Компьютер: {Environment.MachineName}");
         sb.AppendLine($"Пользователь: {Environment.UserName}");
         sb.AppendLine($"ОС: {Environment.OSVersion}");
         sb.AppendLine($"64-bit OS: {Environment.Is64BitOperatingSystem}; 64-bit process: {Environment.Is64BitProcess}");
+        sb.AppendLine("MTR/трассировка маршрута в этот отчёт намеренно не запускается.");
         sb.AppendLine();
-        sb.AppendLine(NetworkInventory.CreateReport());
-        sb.AppendLine(await RunFixedToolAsync("route.exe", new[] { "print" }));
-        sb.AppendLine(await RunFixedToolAsync("arp.exe", new[] { "-a" }));
-        sb.AppendLine(await RunFixedToolAsync("ipconfig.exe", new[] { "/all" }));
+
+        async Task Section(string title, Func<Task<string>> collect)
+        {
+            progress?.Report(title);
+            sb.AppendLine();
+            sb.AppendLine(new string('=', 88));
+            sb.AppendLine(title.ToUpperInvariant());
+            sb.AppendLine(new string('=', 88));
+            try
+            {
+                var value = await collect();
+                sb.AppendLine(string.IsNullOrWhiteSpace(value) ? "Нет данных." : value);
+            }
+            catch (Exception ex)
+            {
+                sb.AppendLine($"ОШИБКА СБОРА: {ex.GetType().Name}: {ex.Message}");
+            }
+        }
+
+        await Section("1. Комплексная проверка связи: физические интерфейсы, IP, DHCP, шлюз, внешний TCP и DNS",
+            async () => (await ConnectivityDiagnostics.RunAsync()).Protocol);
+
+        await Section("2. Инвентаризация всех сетевых интерфейсов, включая VPN и виртуальные",
+            () => Task.FromResult(NetworkInventory.CreateReport()));
+
+        await Section("3. Полная IP-конфигурация Windows (ipconfig /all)",
+            () => RunFixedToolAsync("ipconfig.exe", new[] { "/all" }));
+
+        await Section("4. Таблица маршрутизации",
+            () => RunFixedToolAsync("route.exe", new[] { "print" }));
+
+        await Section("5. ARP / таблица соседей IPv4",
+            () => RunFixedToolAsync("arp.exe", new[] { "-a" }));
+
+        await Section("6. Системный прокси WinHTTP",
+            () => RunFixedToolAsync("netsh.exe", new[] { "winhttp", "show", "proxy" }));
+
+        await Section("7. Сетевые PnP-устройства и сведения о драйверах",
+            () => NetworkDeviceInventory.CreateReportAsync());
+
+        await Section("8. Состояние сетевых служб Windows",
+            () => RunFixedToolAsync("sc.exe", new[] { "query", "type=", "service", "state=", "all" }));
+
+        await Section("9. Зарегистрированные сетевые компоненты и фильтры",
+            () => RunFixedToolAsync("netcfg.exe", new[] { "-s", "n" }));
+
+        await Section("10. Последние системные события Windows",
+            () => RunFixedToolAsync("wevtutil.exe", new[] { "qe", "System", "/c:80", "/rd:true", "/f:text" }));
+
+        await Section("11. События профиля сети Windows",
+            () => RunFixedToolAsync("wevtutil.exe", new[] { "qe", "Microsoft-Windows-NetworkProfile/Operational", "/c:80", "/rd:true", "/f:text" }));
+
+        await Section("12. Пользовательские настройки прокси Windows",
+            () => Task.FromResult(ReadUserProxySettings()));
+
+        sb.AppendLine();
+        sb.AppendLine("КОНЕЦ ОТЧЁТА. Данные собраны локально. Перед передачей проверьте архив на наличие внутренних адресов, имён компьютеров и другой чувствительной информации.");
         return sb.ToString();
+    }
+
+    private static string ReadUserProxySettings()
+    {
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings");
+            if (key is null) return "Раздел настроек пользователя не найден.";
+            var enabled = Convert.ToInt32(key.GetValue("ProxyEnable", 0)) == 1;
+            var server = Convert.ToString(key.GetValue("ProxyServer")) ?? "(не задан)";
+            var autoConfig = Convert.ToString(key.GetValue("AutoConfigURL")) ?? "(не задан)";
+            var autoDetect = Convert.ToInt32(key.GetValue("AutoDetect", 0)) == 1;
+            return $"Прокси включён: {enabled}\\nСервер: {server}\\nPAC URL: {autoConfig}\\nАвтоопределение: {autoDetect}";
+        }
+        catch (Exception ex) { return "Не удалось прочитать настройки прокси: " + ex.Message; }
+    }
+
+    public static async Task SaveReportZipAsync(string path, string report)
+    {
+        await using var file = new FileStream(path, FileMode.Create, FileAccess.ReadWrite, FileShare.None);
+        using var archive = new ZipArchive(file, ZipArchiveMode.Create);
+        var entry = archive.CreateEntry("diagnostic-report.txt", CompressionLevel.Optimal);
+        await using var stream = entry.Open();
+        await using var writer = new StreamWriter(stream, new UTF8Encoding(true));
+        await writer.WriteAsync(report);
     }
 
     public static async Task<string> RunFixedToolAsync(string file, IReadOnlyList<string> args)
