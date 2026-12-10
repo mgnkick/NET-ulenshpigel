@@ -34,13 +34,13 @@
        <Button Content="Собрать отчёт" Padding="20,14" Click="Report_Click"/>
       </WrapPanel>
       <TextBlock Text="РЕЗУЛЬТАТ ДИАГНОСТИКИ" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,22,0,8"/>
-      <Border Background="#111923" CornerRadius="8" Padding="16"><TextBlock x:Name="ResultText" Text="Пока проверок не выполнялось." TextWrapping="Wrap"/></Border>
+      <Border Background="{StaticResource PanelBrush}" CornerRadius="8" Padding="16"><TextBlock x:Name="ResultText" Text="Пока проверок не выполнялось." TextWrapping="Wrap"/></Border>
      </StackPanel>
      <StackPanel x:Name="ConsolePage" Visibility="Collapsed">
       <TextBlock Text="Инженерная консоль" FontSize="25" FontWeight="SemiBold"/>
       <TextBlock Text="Введите help для списка встроенных команд. Произвольный запуск команд оболочки отключён." Foreground="{StaticResource MutedBrush}" Margin="0,6,0,14"/>
-      <TextBox x:Name="ConsoleOutput" Height="420" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Background="#0B1017" Foreground="#B8F4D6" BorderBrush="#304052" Padding="12" FontFamily="Consolas"/>
-      <DockPanel Margin="0,12,0,0"><Button DockPanel.Dock="Right" Content="Выполнить" Click="Command_Click"/><TextBox x:Name="CommandInput" Height="36" VerticalContentAlignment="Center" Background="#0B1017" Foreground="{StaticResource TextBrush}" BorderBrush="#304052" Padding="8" FontFamily="Consolas" KeyDown="CommandInput_KeyDown"/></DockPanel>
+      <TextBox x:Name="ConsoleOutput" Height="420" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Background="{StaticResource ConsoleBackgroundBrush}" Foreground="{StaticResource ConsoleTextBrush}" BorderBrush="#304052" Padding="12" FontFamily="Consolas"/>
+      <DockPanel Margin="0,12,0,0"><Button DockPanel.Dock="Right" Content="Выполнить" Click="Command_Click"/><TextBox x:Name="CommandInput" Height="36" VerticalContentAlignment="Center" Background="{StaticResource ConsoleBackgroundBrush}" Foreground="{StaticResource TextBrush}" BorderBrush="#304052" Padding="8" FontFamily="Consolas" KeyDown="CommandInput_KeyDown"/></DockPanel>
      </StackPanel>
      <StackPanel x:Name="PlaceholderPage" Visibility="Collapsed">
       <TextBlock x:Name="PageTitle" FontSize="25" FontWeight="SemiBold"/>
@@ -50,7 +50,7 @@
    </Border>
   </Grid>
   <DockPanel Grid.Row="2" Margin="0,12,0,0">
-   <TextBlock Text="Локальный режим • Без обязательных облачных сервисов" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
+   <TextBlock Text="Локальный режим • Тема Windows: автоматически" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
    <TextBlock DockPanel.Dock="Right" Text="Preview 0.1.0" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
   </DockPanel>
  </Grid>
