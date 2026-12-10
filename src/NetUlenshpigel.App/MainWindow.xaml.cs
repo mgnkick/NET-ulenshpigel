@@ -24,6 +24,9 @@ public partial class MainWindow : Window
         if (ConsoleNav is null) return;
         ModeToggle.Content = IsEngineering ? "Инженерный режим" : "Простой режим";
         ConsoleNav.Visibility = IsEngineering ? Visibility.Visible : Visibility.Collapsed;
+        RouteNav.Visibility = IsEngineering ? Visibility.Visible : Visibility.Collapsed;
+        SystemNav.Visibility = IsEngineering ? Visibility.Visible : Visibility.Collapsed;
+        LogsNav.Visibility = IsEngineering ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void Nav_Click(object sender, RoutedEventArgs e)
