@@ -194,6 +194,13 @@ public partial class MainWindow : Window
     private bool ConfirmSystemAction(string title, string message) =>
         WpfMessageBox.Show(message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
 
+    private bool EnsureAdministratorForRecovery()
+    {
+        if (RepairTools.IsAdministrator()) return true;
+        WpfMessageBox.Show("Для этой операции нужны права администратора. Закройте программу и запустите её от имени администратора.", "Недостаточно прав", MessageBoxButton.OK, MessageBoxImage.Information);
+        return false;
+    }
+
     private async void FlushDns_Click(object sender, RoutedEventArgs e)
     {
         RecoveryOutput.Text = "Очищаем DNS-кэш...";
@@ -202,6 +209,7 @@ public partial class MainWindow : Window
 
     private async void RenewDhcp_Click(object sender, RoutedEventArgs e)
     {
+        if (!EnsureAdministratorForRecovery()) return;
         if (!ConfirmSystemAction("Обновление DHCP", "Сетевое подключение может временно прерваться. Продолжить?")) return;
         RecoveryOutput.Text = "Обновляем DHCP-адреса...";
         RecoveryOutput.Text = await RepairTools.RenewDhcpAsync();
@@ -209,6 +217,7 @@ public partial class MainWindow : Window
 
     private async void ResetWinsock_Click(object sender, RoutedEventArgs e)
     {
+        if (!EnsureAdministratorForRecovery()) return;
         if (!ConfirmSystemAction("Сброс Winsock", "Будет сброшен каталог Winsock. Для применения потребуется перезагрузка Windows. Продолжить?")) return;
         RecoveryOutput.Text = "Выполняем сброс Winsock...";
         RecoveryOutput.Text = await RepairTools.ResetWinsockAsync();
@@ -216,6 +225,7 @@ public partial class MainWindow : Window
 
     private async void RestartAdapter_Click(object sender, RoutedEventArgs e)
     {
+        if (!EnsureAdministratorForRecovery()) return;
         if (AdapterPicker.SelectedItem is not string adapter) { RecoveryOutput.Text = "Сначала выберите сетевой адаптер."; return; }
         if (!ConfirmSystemAction("Перезапуск адаптера", $"Отключить и снова включить адаптер «{adapter}»? Интернет через него временно пропадёт.")) return;
         RecoveryOutput.Text = $"Перезапускаем {adapter}...";
@@ -226,6 +236,7 @@ public partial class MainWindow : Window
     private async void RestartService_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not WpfButton button || button.Tag is not string service) return;
+        if (!EnsureAdministratorForRecovery()) return;
         if (!ConfirmSystemAction("Перезапуск службы", $"Перезапустить службу «{service}»? Это может повлиять на сетевое подключение.")) return;
         RecoveryOutput.Text = $"Перезапускаем службу {service}...";
         RecoveryOutput.Text = await RepairTools.RestartServiceAsync(service);
