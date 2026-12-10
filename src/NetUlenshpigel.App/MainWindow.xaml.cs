@@ -417,29 +417,61 @@ public partial class MainWindow : Window
     {
         if (_traceCancellation is not null)
         {
+            TraceButton.IsEnabled = false;
+            TraceButton.Content = "Останавливаем...";
             _traceCancellation.Cancel();
-            TraceButton.Content = "Начать трассировку";
-            _traceCancellation.Dispose();
-            _traceCancellation = null;
-            TraceOutput.AppendText("\\nТрассировка остановлена пользователем.");
+            return;
+        }
+
+        if (!int.TryParse(TraceMaxHopsInput.Text, out var maxHops) ||
+            !int.TryParse(TraceProbesInput.Text, out var probes) ||
+            !int.TryParse(TraceRoundsInput.Text, out var rounds) ||
+            !int.TryParse(TraceTimeoutInput.Text, out var timeout))
+        {
+            TraceOutput.Text = "Проверьте параметры: все числовые поля должны содержать целые числа.";
+            return;
+        }
+
+        if (maxHops is < 1 or > 64 || probes is < 1 or > 10 ||
+            rounds is < 1 or > 100 || timeout is < 250 or > 10000)
+        {
+            TraceOutput.Text = "Допустимые значения: хопы 1–64; проб/хоп 1–10; циклы 1–100; тайм-аут 250–10000 мс.";
             return;
         }
 
         _traceCancellation = new CancellationTokenSource();
-        TraceButton.Content = "Остановить";
-        TraceOutput.Text = "Запускаем трассировку...\\n";
+        TraceButton.IsEnabled = true;
+        TraceButton.Content = "Остановить MTR";
+        TraceOutput.Text = "Запуск MTR...\n";
         try
         {
-            var result = await DiagnosticTools.TraceRouteAsync(TraceHostInput.Text.Trim(), cancellationToken: _traceCancellation.Token);
+            var progress = new Progress<string>(snapshot =>
+            {
+                TraceOutput.Text = snapshot;
+                TraceOutput.ScrollToEnd();
+            });
+            var result = await DiagnosticTools.TraceRouteAsync(
+                TraceHostInput.Text.Trim(),
+                maxHops: maxHops,
+                probesPerHop: probes,
+                cancellationToken: _traceCancellation.Token,
+                timeoutMs: timeout,
+                rounds: rounds,
+                resolveNames: TraceResolveNames.IsChecked == true,
+                progress: progress);
             TraceOutput.Text = result;
         }
-        catch (OperationCanceledException) { TraceOutput.AppendText("\\nТрассировка отменена."); }
-        catch (Exception ex) { TraceOutput.Text = "Ошибка трассировки: " + ex.Message; }
+        catch (OperationCanceledException)
+        {
+            TraceOutput.AppendText("\nИзмерение остановлено. Отображается последняя накопленная статистика.");
+        }
+        catch (Exception ex) { TraceOutput.Text = "Ошибка MTR: " + ex.Message; }
         finally
         {
             _traceCancellation?.Dispose();
             _traceCancellation = null;
-            TraceButton.Content = "Начать трассировку";
+            TraceButton.IsEnabled = true;
+            TraceButton.Content = "Начать MTR";
         }
     }
 
