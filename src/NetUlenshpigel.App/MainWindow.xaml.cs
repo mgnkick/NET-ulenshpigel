@@ -1,4 +1,5 @@
 using System.IO;
+using Microsoft.Win32;
 using System.ComponentModel;
 using System.Security.Principal;
 using Forms = System.Windows.Forms;
@@ -427,14 +428,72 @@ public partial class MainWindow : Window
 
     private async void Report_Click(object sender, RoutedEventArgs e)
     {
+        await RunReportWorkflowAsync();
+    }
+
+    private async Task RunReportWorkflowAsync()
+    {
+        HomeReportButton.IsEnabled = false;
+        LogsReportButton.IsEnabled = false;
+        ReportProgressBar.Visibility = Visibility.Visible;
+        ReportStatusText.Visibility = Visibility.Visible;
+        ReportProgressBar.IsIndeterminate = true;
+        ReportStatusText.Text = "Подготовка полного диагностического отчёта...";
         try
         {
-        SetOutputText(LogsOutput, "Собираем инвентаризацию, IP-конфигурацию, маршруты и ARP-таблицу...");
-            var path = await DiagnosticTools.ExportReportAsync();
-        SetOutputText(LogsOutput, $"ZIP-отчёт сохранён: {path}\nПеред отправкой проверьте содержимое на наличие чувствительных адресов и имён.");
-            ResultText.Text = $"Диагностический ZIP-отчёт сохранён: {path}";
+            var progress = new Progress<string>(stage =>
+            {
+                ReportStatusText.Text = "Собираем: " + stage;
+                SetOutputText(LogsOutput, "ВЫПОЛНЯЕТСЯ СБОР ПОЛНОГО ОТЧЁТА\n\n" + stage +
+                    "\n\nMTR не запускается. Не закрывайте приложение до завершения.");
+            });
+
+            var report = await Task.Run(async () => await DiagnosticTools.CreateFullReportAsync(progress));
+            ReportProgressBar.IsIndeterminate = false;
+            ReportProgressBar.Value = 100;
+            ReportStatusText.Text = "Сбор завершён. Выберите место сохранения.";
+
+            var dialog = new SaveFileDialog
+            {
+                Title = "Куда сохранить диагностический отчёт?",
+                FileName = $"NET-ulenshpigel-report-{DateTime.Now:yyyyMMdd-HHmmss}.zip",
+                DefaultExt = ".zip",
+                AddExtension = true,
+                Filter = "ZIP-архив (*.zip)|*.zip",
+                OverwritePrompt = true
+            };
+
+            if (dialog.ShowDialog(this) != true)
+            {
+                ReportStatusText.Text = "Сбор завершён, сохранение отменено. Файл не записан.";
+                SetOutputText(LogsOutput, "Сбор полного отчёта завершён. Вы отменили выбор места сохранения; файл не записан.");
+                ResultText.Text = "Отчёт сформирован, но не сохранён.";
+                return;
+            }
+
+            ReportStatusText.Text = "Сохраняем ZIP-архив...";
+            await DiagnosticTools.SaveReportZipAsync(dialog.FileName, report);
+            ReportStatusText.Text = "Отчёт успешно сохранён: " + dialog.FileName;
+            SetOutputText(LogsOutput, "ГОТОВО — ПОЛНЫЙ ОТЧЁТ СОХРАНЁН\n" + dialog.FileName +
+                "\n\nВ архив включены интерфейсы, IP/DHCP, шлюз, внешняя TCP-связь, DNS, прокси, службы, драйверы, маршруты, ARP и системные события. MTR не запускался." +
+                "\n\nПеред отправкой проверьте архив на наличие внутренних адресов и имён компьютеров.");
+            ResultText.Text = "Полный диагностический отчёт сохранён:\n" + dialog.FileName;
+            AppendConsole("Полный диагностический ZIP-отчёт сохранён: " + dialog.FileName);
         }
-        catch (Exception ex) { SetOutputText(LogsOutput, "Ошибка формирования отчёта: " + ex.Message); }
+        catch (Exception ex)
+        {
+            ReportStatusText.Text = "Ошибка формирования отчёта.";
+            SetOutputText(LogsOutput, "ОШИБКА ФОРМИРОВАНИЯ ОТЧЁТА: " + ex);
+            ResultText.Text = "Не удалось сформировать отчёт: " + ex.Message;
+            AppendConsole("Ошибка формирования отчёта: " + ex);
+        }
+        finally
+        {
+            ReportProgressBar.IsIndeterminate = false;
+            ReportProgressBar.Visibility = Visibility.Collapsed;
+            HomeReportButton.IsEnabled = true;
+            LogsReportButton.IsEnabled = true;
+        }
     }
 
     private async void RouteTable_Click(object sender, RoutedEventArgs e) =>
@@ -660,7 +719,7 @@ public partial class MainWindow : Window
                 AppendConsole(await DiagnosticTools.RunFixedToolAsync("wevtutil.exe", new[] { "qe", "System", "/c:30", "/rd:true", "/f:text" }));
                 break;
             case "report":
-                AppendConsole("Отчёт: " + await DiagnosticTools.ExportReportAsync());
+                await RunReportWorkflowAsync();
                 break;
             case "flushdns":
                 AppendConsole(await RepairTools.FlushDnsAsync());
