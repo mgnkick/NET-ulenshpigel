@@ -32,6 +32,8 @@ public partial class MainWindow : Window
         HomePage.Visibility = page == "home" ? Visibility.Visible : Visibility.Collapsed;
         ConsolePage.Visibility = page == "console" && IsEngineering ? Visibility.Visible : Visibility.Collapsed;
         PlaceholderPage.Visibility = page is not "home" and not "console" ? Visibility.Visible : Visibility.Collapsed;
+        NetworkScanButton.Visibility = page == "network" ? Visibility.Visible : Visibility.Collapsed;
+        NetworkOutput.Visibility = page == "network" ? Visibility.Visible : Visibility.Collapsed;
         if (PlaceholderPage.Visibility != Visibility.Visible) return;
 
         (PageTitle.Text, PageDescription.Text) = page switch
@@ -42,6 +44,21 @@ public partial class MainWindow : Window
             "logs" => ("Журнал и отчёты", "Подробные локальные журналы, фильтрация событий и экспорт диагностического ZIP-пакета."),
             _ => ("Раздел", "Раздел готовится.")
         };
+    }
+
+    private void NetworkScan_Click(object sender, RoutedEventArgs e)
+    {
+        NetworkOutput.Text = "Собираем сведения об адаптерах...";
+        try
+        {
+            NetworkOutput.Text = NetworkInventory.CreateReport();
+            AppendConsole("Собрана инвентаризация сетевых адаптеров.");
+        }
+        catch (Exception ex)
+        {
+            NetworkOutput.Text = "Не удалось получить сведения о сетевых адаптерах: " + ex.Message;
+            AppendConsole("Ошибка инвентаризации сетевых адаптеров: " + ex.Message);
+        }
     }
 
     private async void QuickCheck_Click(object sender, RoutedEventArgs e)
@@ -120,7 +137,7 @@ public partial class MainWindow : Window
         switch (command)
         {
             case "help":
-                AppendConsole("Команды: help, about, ipconfig, ping <узел>, dns <имя>, adapters, clear");
+                AppendConsole("Команды: help, about, ipconfig, ping <узел>, dns <имя>, adapters, network, clear");
                 break;
             case "about":
                 AppendConsole("NET-ulenshpigel 0.1.0 — локальная диагностика Windows.");
@@ -145,8 +162,8 @@ public partial class MainWindow : Window
                 catch (Exception ex) { AppendConsole("DNS: " + ex.Message); }
                 break;
             case "adapters":
-                foreach (var adapter in NetworkInterface.GetAllNetworkInterfaces())
-                    AppendConsole($"{adapter.Name} | {adapter.NetworkInterfaceType} | {adapter.OperationalStatus} | {adapter.Speed / 1_000_000} Mbps");
+            case "network":
+                AppendConsole(NetworkInventory.CreateReport());
                 break;
             default:
                 AppendConsole("Неизвестная команда. Введите help. Произвольный запуск команд отключён.");
