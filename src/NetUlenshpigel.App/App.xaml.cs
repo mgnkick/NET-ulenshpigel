@@ -21,7 +21,7 @@ public partial class App : Application
     private void OnUserPreferenceChanged(object? sender, UserPreferenceChangedEventArgs e)
     {
         if (e.Category != UserPreferenceCategory.General) return;
-        Dispatcher.BeginInvoke(ApplyWindowsTheme);
+        Dispatcher.BeginInvoke(new Action(ApplyWindowsTheme));
     }
 
     private void ApplyWindowsTheme()
