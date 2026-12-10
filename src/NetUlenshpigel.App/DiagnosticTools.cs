@@ -133,8 +133,8 @@ internal static class DiagnosticTools
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 CreateNoWindow = true,
-                StandardOutputEncoding = Encoding.UTF8,
-                StandardErrorEncoding = Encoding.UTF8
+                StandardOutputEncoding = CommandOutputEncoding.Current,
+                StandardErrorEncoding = CommandOutputEncoding.Current
             };
             foreach (var arg in args) psi.ArgumentList.Add(arg);
             using var process = Process.Start(psi);
