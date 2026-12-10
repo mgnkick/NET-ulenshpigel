@@ -453,7 +453,7 @@ public partial class MainWindow : Window
             ReportProgressBar.Value = 100;
             ReportStatusText.Text = "Сбор завершён. Выберите место сохранения.";
 
-            var dialog = new SaveFileDialog
+            var dialog = new Microsoft.Win32.SaveFileDialog
             {
                 Title = "Куда сохранить диагностический отчёт?",
                 FileName = $"NET-ulenshpigel-report-{DateTime.Now:yyyyMMdd-HHmmss}.zip",
