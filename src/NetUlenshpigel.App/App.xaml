@@ -12,9 +12,9 @@
   <SolidColorBrush x:Key="ConsoleBackgroundBrush" Color="#0B1017"/>
   <SolidColorBrush x:Key="ConsoleTextBrush" Color="#B8F4D6"/>
   <Style TargetType="Button">
-   <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-   <Setter Property="Background" Value="{StaticResource PanelBrush}"/>
-   <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+   <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+   <Setter Property="Background" Value="{DynamicResource PanelBrush}"/>
+   <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
    <Setter Property="BorderThickness" Value="1"/>
    <Setter Property="Padding" Value="14,9"/>
    <Setter Property="Margin" Value="0,0,8,8"/>
