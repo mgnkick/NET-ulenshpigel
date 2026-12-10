@@ -653,9 +653,9 @@ public partial class MainWindow : Window
         }
 
         var entityPattern = new System.Text.RegularExpressions.Regex(
-            @"(?<![\\w])(?:\\d{1,3}\\.){3}\\d{1,3}(?::\\d{1,5})?|[0-9A-Fa-f]{2}(?:-[0-9A-Fa-f]{2}){5}",
+            @"(?<![\w])(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?|[0-9A-Fa-f]{2}(?:-[0-9A-Fa-f]{2}){5}",
             System.Text.RegularExpressions.RegexOptions.Compiled);
-        foreach (var line in text.Replace("\\r\\n", "\\n").Replace('\\r', '\\n').Split('\\n'))
+        foreach (var line in text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'))
         {
             var lower = line.ToLowerInvariant();
             var color = lower.Contains("ошиб") || lower.Contains("не удалось") ||
