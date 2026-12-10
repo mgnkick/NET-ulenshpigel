@@ -32,7 +32,7 @@ public partial class MainWindow : Window
         trayMenu.Items.Add("Полностью выйти", null, (_, _) => ExitApplication());
         _trayIcon = new Forms.NotifyIcon
         {
-            Icon = System.Drawing.SystemIcons.Application,
+            Icon = GetApplicationTrayIcon(),
             Text = "NET-ulenshpigel",
             ContextMenuStrip = trayMenu,
             Visible = true
@@ -133,6 +133,22 @@ public partial class MainWindow : Window
         e.Cancel = true;
         Hide();
         ShowInTaskbar = false;
+    }
+
+    private static System.Drawing.Icon GetApplicationTrayIcon()
+    {
+        try
+        {
+            var executable = Environment.ProcessPath;
+            if (!string.IsNullOrWhiteSpace(executable))
+            {
+                using var extracted = System.Drawing.Icon.ExtractAssociatedIcon(executable);
+                if (extracted is not null) return (System.Drawing.Icon)extracted.Clone();
+            }
+        }
+        catch { }
+
+        return (System.Drawing.Icon)System.Drawing.SystemIcons.Application.Clone();
     }
 
     private void RestoreFromTray()
@@ -472,15 +488,19 @@ public partial class MainWindow : Window
         SetOutputText(TraceOutput, "Подготовка трассировки...");
         try
         {
+            // WPF controls are dispatcher-bound: capture all UI values before
+            // entering the worker thread. Never read TextBox/CheckBox inside Task.Run.
+            var targetHost = TraceHostInput.Text.Trim();
+            var resolveNames = TraceResolveNames.IsChecked == true;
             var token = _traceCancellation.Token;
             var progress = new Progress<string>(snapshot =>
             {
                 SetOutputText(TraceOutput, snapshot);
                 TraceStatusText.Text = token.IsCancellationRequested ? "Останавливаем..." : "Измерение выполняется...";
             });
-            var result = await Task.Run(() => DiagnosticTools.TraceRouteAsync(
-                TraceHostInput.Text.Trim(), maxHops, probes, token, timeout,
-                rounds, TraceResolveNames.IsChecked == true, progress));
+            var result = await DiagnosticTools.TraceRouteAsync(
+                targetHost, maxHops, probes, token, timeout,
+                rounds, resolveNames, progress);
             SetOutputText(TraceOutput, result);
             TraceStatusText.Text = token.IsCancellationRequested ? "Измерение остановлено • статистика сохранена" : "Измерение завершено";
         }
