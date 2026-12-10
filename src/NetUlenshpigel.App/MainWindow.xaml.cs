@@ -48,6 +48,8 @@ public partial class MainWindow : Window
     {
         if (_adminCheckDone) return;
         _adminCheckDone = true;
+        // Приложение стартует в простом режиме: сразу скрываем инженерные разделы.
+        ModeToggle_Changed(ModeToggle, new RoutedEventArgs());
         RefreshAdapterPicker();
         await CheckAdministratorRightsAsync();
     }
