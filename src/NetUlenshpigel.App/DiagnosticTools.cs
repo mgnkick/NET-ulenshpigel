@@ -10,80 +10,130 @@ namespace NetUlenshpigel;
 
 internal static class DiagnosticTools
 {
-    public static async Task<string> TraceRouteAsync(string host, int maxHops = 24, int probesPerHop = 3, CancellationToken cancellationToken = default)
+    public static async Task<string> TraceRouteAsync(
+        string host,
+        int maxHops = 24,
+        int probesPerHop = 3,
+        CancellationToken cancellationToken = default,
+        int timeoutMs = 1400,
+        int rounds = 5,
+        bool resolveNames = true,
+        IProgress<string>? progress = null)
     {
         if (!IsValidHost(host)) return "Укажите корректное имя узла или IP-адрес.";
+        if (maxHops is < 1 or > 64) return "Число переходов должно быть от 1 до 64.";
+        if (probesPerHop is < 1 or > 10) return "Число проб на узел должно быть от 1 до 10.";
+        if (timeoutMs is < 250 or > 10000) return "Тайм-аут должен быть от 250 до 10000 мс.";
+        if (rounds is < 1 or > 100) return "Число циклов должно быть от 1 до 100.";
+
         IPAddress destination;
         try
         {
             var addresses = await Dns.GetHostAddressesAsync(host, cancellationToken);
-            destination = addresses.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork)
-                ?? addresses.FirstOrDefault()
-                ?? throw new InvalidOperationException("DNS не вернул адресов.");
+            destination = addresses.FirstOrDefault(x => x.AddressFamily == AddressFamily.InterNetwork)
+                ?? throw new InvalidOperationException("Для MTR-режима нужен IPv4-адрес назначения.");
         }
-        catch (Exception ex) { return $"Не удалось определить адрес {host}: {ex.Message}"; }
+        catch (Exception ex) { return $"Не удалось определить IPv4-адрес {host}: {ex.Message}"; }
 
-        var sb = new StringBuilder();
-        sb.AppendLine($"Трассировка до {host} [{destination}]");
-        sb.AppendLine($"Максимум узлов: {maxHops}; проб: {probesPerHop}; время: {DateTimeOffset.Now:O}");
-        sb.AppendLine("Хоп  Потери     Мин/ср/макс, мс       Узел");
-        sb.AppendLine(new string('-', 76));
+        var hops = Enumerable.Range(1, maxHops).Select(ttl => new HopStatistics(ttl)).ToArray();
+        var output = new StringBuilder();
+        output.AppendLine($"NET-ulenshpigel MTR — {host} [{destination}]");
+        output.AppendLine($"Циклы: {rounds}; проб/цикл: {probesPerHop}; тайм-аут: {timeoutMs} мс; максимум хопов: {maxHops}");
+        output.AppendLine("Потери ниже — доля проб без ICMP-ответа от конкретного хопа, а не доказательство потери транзитного трафика.");
+        output.AppendLine();
         var reached = false;
+        var lastSnapshot = "";
 
-        for (var ttl = 1; ttl <= maxHops && !reached; ttl++)
+        for (var round = 1; round <= rounds && !cancellationToken.IsCancellationRequested; round++)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var replies = new List<(IPAddress Address, long Ms)>();
-            var unanswered = 0;
-            for (var probe = 0; probe < probesPerHop; probe++)
+            for (var ttl = 1; ttl <= maxHops && !cancellationToken.IsCancellationRequested; ttl++)
             {
-                cancellationToken.ThrowIfCancellationRequested();
+                var hop = hops[ttl - 1];
+                for (var probeIndex = 0; probeIndex < probesPerHop; probeIndex++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    hop.Sent++;
+                    try
+                    {
+                        using var ping = new Ping();
+                        var sw = Stopwatch.StartNew();
+                        var reply = await ping.SendPingAsync(destination, timeoutMs, new byte[32], new PingOptions(ttl, true))
+                            .WaitAsync(TimeSpan.FromMilliseconds(timeoutMs + 500), cancellationToken);
+                        sw.Stop();
+
+                        if (reply.Status is IPStatus.TtlExpired or IPStatus.Success)
+                        {
+                            if (reply.Address is not null)
+                            {
+                                var elapsed = reply.Status == IPStatus.Success ? reply.RoundtripTime : sw.ElapsedMilliseconds;
+                                hop.Replies++;
+                                hop.Times.Add(elapsed);
+                                hop.Address = reply.Address;
+                            }
+                            if (reply.Status == IPStatus.Success) reached = true;
+                        }
+                    }
+                    catch (OperationCanceledException) { throw; }
+                    catch { /* тайм-аут или отсутствие ICMP-ответа */ }
+                }
+            }
+
+            var snapshot = BuildMtrSnapshot(host, destination, hops, round, rounds, resolveNames, reached);
+            lastSnapshot = snapshot;
+            progress?.Report(snapshot);
+        }
+
+        output.AppendLine(lastSnapshot.Length > 0 ? lastSnapshot : BuildMtrSnapshot(host, destination, hops, 0, rounds, resolveNames, reached));
+        if (cancellationToken.IsCancellationRequested) output.AppendLine("\nИзмерение остановлено пользователем. Сохранена накопленная статистика.");
+        output.AppendLine();
+        output.AppendLine("Интерпретация: если промежуточный узел не отвечает, но последующие узлы или назначение отвечают, это обычно ICMP-фильтрация/ограничение ответов, а не потеря транзитного трафика.");
+        output.AppendLine("Для оценки качества маршрута ориентируйтесь на стабильность задержек и ответы конечного узла. ICMP MTR не заменяет тестирование TCP-порта приложения.");
+        return output.ToString();
+    }
+
+    private sealed class HopStatistics(int ttl)
+    {
+        public int Ttl { get; } = ttl;
+        public int Sent { get; set; }
+        public int Replies { get; set; }
+        public IPAddress? Address { get; set; }
+        public List<long> Times { get; } = new();
+    }
+
+    private static string BuildMtrSnapshot(string host, IPAddress destination, HopStatistics[] hops,
+        int round, int totalRounds, bool resolveNames, bool reached)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine($"MTR {host} [{destination}] — цикл {round}/{totalRounds}");
+        sb.AppendLine("Hop  Loss%   Sent  Last   Avg    Best   Wrst   StDev  Address / hostname");
+        sb.AppendLine(new string('-', 100));
+        foreach (var hop in hops)
+        {
+            if (hop.Sent == 0) continue;
+            var loss = (hop.Sent - hop.Replies) * 100d / hop.Sent;
+            var times = hop.Times;
+            var last = times.Count > 0 ? times[^1] : (long?)null;
+            var avg = times.Count > 0 ? times.Average() : (double?)null;
+            var best = times.Count > 0 ? times.Min() : (long?)null;
+            var worst = times.Count > 0 ? times.Max() : (long?)null;
+            var deviation = times.Count > 1 ? Math.Sqrt(times.Sum(x => Math.Pow(x - avg!.Value, 2)) / times.Count) : 0;
+            var address = hop.Address?.ToString() ?? "*";
+            if (resolveNames && hop.Address is not null)
+            {
                 try
                 {
-                    using var ping = new Ping();
-                    var sw = Stopwatch.StartNew();
-                    var reply = await ping.SendPingAsync(destination, 1400, new byte[32], new PingOptions(ttl, true));
-                    sw.Stop();
-                    if (reply.Status is IPStatus.TtlExpired or IPStatus.Success)
-                    {
-                        if (reply.Address is not null) replies.Add((reply.Address, reply.Status == IPStatus.Success ? reply.RoundtripTime : sw.ElapsedMilliseconds));
-                        if (reply.Status == IPStatus.Success) reached = true;
-                    }
-                    else unanswered++;
+                    var entry = Dns.GetHostEntry(hop.Address);
+                    if (!string.IsNullOrWhiteSpace(entry.HostName)) address += " (" + entry.HostName + ")";
                 }
-                catch { unanswered++; }
+                catch { }
             }
-
-            var loss = (int)Math.Round(unanswered * 100d / probesPerHop);
-            if (replies.Count == 0)
-            {
-                sb.AppendLine($"{ttl,3}  {loss,3}%       *   *   *             нет ICMP-ответа");
-                continue;
-            }
-
-            var times = replies.Select(x => x.Ms).ToArray();
-            var min = times.Min();
-            var avg = times.Average();
-            var max = times.Max();
-            var address = replies[^1].Address;
-            string name = address.ToString();
-            try
-            {
-                var entry = await Dns.GetHostEntryAsync(address);
-                if (!string.IsNullOrWhiteSpace(entry.HostName)) name += $" ({entry.HostName})";
-            }
-            catch { }
-
-            sb.AppendLine($"{ttl,3}  {loss,3}%       {min,4}/{avg,4:0}/{max,4}       {name}");
-            if (reached) sb.AppendLine("      Достигнут конечный узел.");
+            sb.AppendLine($"{hop.Ttl,3}  {loss,5:0.0}% {hop.Sent,5}  {Fmt(last),5}  {Fmt(avg),5}  {Fmt(best),5}  {Fmt(worst),5}  {deviation,5:0.0}  {address}");
         }
-
-        sb.AppendLine();
-        sb.AppendLine("ВАЖНО: потери на промежуточном хопе не означают потерю транзитного трафика.");
-        sb.AppendLine("Маршрутизаторы могут ограничивать ответы ICMP TTL Expired. Оценивайте потери по конечному узлу и последующим хопам.");
-        if (!reached) sb.AppendLine("Конечный узел не подтвердил достижение по ICMP в пределах заданного TTL. Это не исключает доступность TCP/UDP-служб.");
+        if (reached) sb.AppendLine("Назначение отвечает на ICMP (достигнут конечный узел).");
         return sb.ToString();
     }
+
+    private static string Fmt(double? value) => value.HasValue ? value.Value.ToString("0.0") : "*";
 
     public static async Task<string> TestTcpAsync(string host, int port, int timeoutMs = 3000)
     {
