@@ -212,24 +212,24 @@ public partial class MainWindow : Window
 
     private async void FlushDns_Click(object sender, RoutedEventArgs e)
     {
-        RecoveryOutput.Text = "Очищаем DNS-кэш...";
-        RecoveryOutput.Text = await RepairTools.FlushDnsAsync();
+        SetOutputText(RecoveryOutput, "Очищаем DNS-кэш...");
+        SetOutputText(RecoveryOutput, await RepairTools.FlushDnsAsync());
     }
 
     private async void RenewDhcp_Click(object sender, RoutedEventArgs e)
     {
         if (!EnsureAdministratorForRecovery()) return;
         if (!ConfirmSystemAction("Обновление DHCP", "Сетевое подключение может временно прерваться. Продолжить?")) return;
-        RecoveryOutput.Text = "Обновляем DHCP-адреса...";
-        RecoveryOutput.Text = await RepairTools.RenewDhcpAsync();
+        SetOutputText(RecoveryOutput, "Обновляем DHCP-адреса...");
+        SetOutputText(RecoveryOutput, await RepairTools.RenewDhcpAsync());
     }
 
     private async void ResetWinsock_Click(object sender, RoutedEventArgs e)
     {
         if (!EnsureAdministratorForRecovery()) return;
         if (!ConfirmSystemAction("Сброс Winsock", "Будет сброшен каталог Winsock. Для применения потребуется перезагрузка Windows. Продолжить?")) return;
-        RecoveryOutput.Text = "Выполняем сброс Winsock...";
-        RecoveryOutput.Text = await RepairTools.ResetWinsockAsync();
+        SetOutputText(RecoveryOutput, "Выполняем сброс Winsock...");
+        SetOutputText(RecoveryOutput, await RepairTools.ResetWinsockAsync());
     }
 
     private async void RestartAdapter_Click(object sender, RoutedEventArgs e)
@@ -237,8 +237,8 @@ public partial class MainWindow : Window
         if (!EnsureAdministratorForRecovery()) return;
         if (AdapterPicker.SelectedItem is not string adapter) { RecoveryOutput.Text = "Сначала выберите сетевой адаптер."; return; }
         if (!ConfirmSystemAction("Перезапуск адаптера", $"Отключить и снова включить адаптер «{adapter}»? Интернет через него временно пропадёт.")) return;
-        RecoveryOutput.Text = $"Перезапускаем {adapter}...";
-        RecoveryOutput.Text = await RepairTools.RestartAdapterAsync(adapter);
+        SetOutputText(RecoveryOutput, $"Перезапускаем {adapter}...");
+        SetOutputText(RecoveryOutput, await RepairTools.RestartAdapterAsync(adapter));
         RefreshAdapterPicker();
     }
 
@@ -247,21 +247,21 @@ public partial class MainWindow : Window
         if (sender is not WpfButton button || button.Tag is not string service) return;
         if (!EnsureAdministratorForRecovery()) return;
         if (!ConfirmSystemAction("Перезапуск службы", $"Перезапустить службу «{service}»? Это может повлиять на сетевое подключение.")) return;
-        RecoveryOutput.Text = $"Перезапускаем службу {service}...";
-        RecoveryOutput.Text = await RepairTools.RestartServiceAsync(service);
+        SetOutputText(RecoveryOutput, $"Перезапускаем службу {service}...");
+        SetOutputText(RecoveryOutput, await RepairTools.RestartServiceAsync(service));
     }
 
     private void NetworkScan_Click(object sender, RoutedEventArgs e)
     {
-        NetworkOutput.Text = "Собираем сведения об адаптерах...";
+        SetOutputText(NetworkOutput, "Собираем сведения об адаптерах...");
         try
         {
-            NetworkOutput.Text = NetworkInventory.CreateReport();
+        SetOutputText(NetworkOutput, NetworkInventory.CreateReport());
             AppendConsole("Собрана инвентаризация сетевых адаптеров.");
         }
         catch (Exception ex)
         {
-            NetworkOutput.Text = "Не удалось получить сведения о сетевых адаптерах: " + ex.Message;
+        SetOutputText(NetworkOutput, "Не удалось получить сведения о сетевых адаптерах: " + ex.Message);
             AppendConsole("Ошибка инвентаризации сетевых адаптеров: " + ex.Message);
         }
     }
@@ -315,7 +315,7 @@ public partial class MainWindow : Window
                 if (!ConfirmSystemAction("Очистка DNS-кэша",
                     "Будет очищен локальный DNS-кэш Windows. Продолжить?")) return;
                 RepairActionButton.IsEnabled = false;
-                RecoveryOutput.Text = "Очищаем DNS-кэш...";
+        SetOutputText(RecoveryOutput, "Очищаем DNS-кэш...");
                 operationResult = await RepairTools.FlushDnsAsync();
                 break;
 
@@ -324,7 +324,7 @@ public partial class MainWindow : Window
                 if (!ConfirmSystemAction("Обновление DHCP",
                     "Windows запросит новые IP-параметры. Подключение может временно прерваться. Продолжить?")) return;
                 RepairActionButton.IsEnabled = false;
-                RecoveryOutput.Text = "Обновляем DHCP-адреса...";
+        SetOutputText(RecoveryOutput, "Обновляем DHCP-адреса...");
                 operationResult = await RepairTools.RenewDhcpAsync();
                 break;
 
@@ -338,7 +338,7 @@ public partial class MainWindow : Window
                 if (!ConfirmSystemAction("Перезапуск сетевого адаптера",
                     $"Перезапустить адаптер «{result.AdapterName}»? Сеть временно отключится.")) return;
                 RepairActionButton.IsEnabled = false;
-                RecoveryOutput.Text = $"Перезапускаем адаптер {result.AdapterName}...";
+        SetOutputText(RecoveryOutput, $"Перезапускаем адаптер {result.AdapterName}...");
                 operationResult = await RepairTools.RestartAdapterAsync(result.AdapterName);
                 break;
 
@@ -348,7 +348,7 @@ public partial class MainWindow : Window
 
         AppendConsole("=== РЕЗУЛЬТАТ ИСПРАВЛЕНИЯ ===");
         AppendConsole(operationResult);
-        RecoveryOutput.Text = operationResult;
+        SetOutputText(RecoveryOutput, operationResult);
         ResultText.Text = "Исправление выполнено. Повторно проверяем подключение...";
         await Task.Delay(1200);
         await RunConnectivityDiagnosisAsync();
@@ -390,27 +390,27 @@ public partial class MainWindow : Window
     {
         try
         {
-            LogsOutput.Text = "Собираем инвентаризацию, IP-конфигурацию, маршруты и ARP-таблицу...";
+        SetOutputText(LogsOutput, "Собираем инвентаризацию, IP-конфигурацию, маршруты и ARP-таблицу...");
             var path = await DiagnosticTools.ExportReportAsync();
-            LogsOutput.Text = $"ZIP-отчёт сохранён: {path}\nПеред отправкой проверьте содержимое на наличие чувствительных адресов и имён.";
+        SetOutputText(LogsOutput, $"ZIP-отчёт сохранён: {path}\nПеред отправкой проверьте содержимое на наличие чувствительных адресов и имён.");
             ResultText.Text = $"Диагностический ZIP-отчёт сохранён: {path}";
         }
         catch (Exception ex) { LogsOutput.Text = "Ошибка формирования отчёта: " + ex.Message; }
     }
 
     private async void RouteTable_Click(object sender, RoutedEventArgs e) =>
-        NetworkOutput.Text = await DiagnosticTools.RunFixedToolAsync("route.exe", new[] { "print" });
+        SetOutputText(NetworkOutput, await DiagnosticTools.RunFixedToolAsync("route.exe", new[] { "print" }));
 
     private async void ArpTable_Click(object sender, RoutedEventArgs e) =>
-        NetworkOutput.Text = await DiagnosticTools.RunFixedToolAsync("arp.exe", new[] { "-a" });
+        SetOutputText(NetworkOutput, await DiagnosticTools.RunFixedToolAsync("arp.exe", new[] { "-a" }));
 
     private async void IpConfig_Click(object sender, RoutedEventArgs e) =>
-        NetworkOutput.Text = await DiagnosticTools.RunFixedToolAsync("ipconfig.exe", new[] { "/all" });
+        SetOutputText(NetworkOutput, await DiagnosticTools.RunFixedToolAsync("ipconfig.exe", new[] { "/all" }));
 
     private async void TcpTest_Click(object sender, RoutedEventArgs e)
     {
         if (!int.TryParse(TcpPortInput.Text, out var port)) { NetworkOutput.Text = "Порт должен быть числом от 1 до 65535."; return; }
-        NetworkOutput.Text = await DiagnosticTools.TestTcpAsync(TcpHostInput.Text.Trim(), port);
+        SetOutputText(NetworkOutput, await DiagnosticTools.TestTcpAsync(TcpHostInput.Text.Trim(), port));
     }
 
     private async void Trace_Click(object sender, RoutedEventArgs e)
@@ -428,26 +428,26 @@ public partial class MainWindow : Window
             !int.TryParse(TraceRoundsInput.Text, out var rounds) ||
             !int.TryParse(TraceTimeoutInput.Text, out var timeout))
         {
-            TraceOutput.Text = "Проверьте параметры: все числовые поля должны содержать целые числа.";
+        SetOutputText(TraceOutput, "Проверьте параметры: все числовые поля должны содержать целые числа.");
             return;
         }
 
         if (maxHops is < 1 or > 64 || probes is < 1 or > 10 ||
             rounds is < 1 or > 100 || timeout is < 250 or > 10000)
         {
-            TraceOutput.Text = "Допустимые значения: хопы 1–64; проб/хоп 1–10; циклы 1–100; тайм-аут 250–10000 мс.";
+        SetOutputText(TraceOutput, "Допустимые значения: хопы 1–64; проб/хоп 1–10; циклы 1–100; тайм-аут 250–10000 мс.");
             return;
         }
 
         _traceCancellation = new CancellationTokenSource();
         TraceButton.IsEnabled = true;
         TraceButton.Content = "Остановить MTR";
-        TraceOutput.Text = "Запуск MTR...\n";
+        SetOutputText(TraceOutput, "Запуск MTR...\n");
         try
         {
             var progress = new Progress<string>(snapshot =>
             {
-                TraceOutput.Text = snapshot;
+        SetOutputText(TraceOutput, snapshot);
                 TraceOutput.ScrollToEnd();
             });
             var result = await DiagnosticTools.TraceRouteAsync(
@@ -459,11 +459,11 @@ public partial class MainWindow : Window
                 rounds: rounds,
                 resolveNames: TraceResolveNames.IsChecked == true,
                 progress: progress);
-            TraceOutput.Text = result;
+        SetOutputText(TraceOutput, result);
         }
         catch (OperationCanceledException)
         {
-            TraceOutput.AppendText("\nИзмерение остановлено. Отображается последняя накопленная статистика.");
+            AppendOutputText(TraceOutput, "\nИзмерение остановлено. Отображается последняя накопленная статистика.");
         }
         catch (Exception ex) { TraceOutput.Text = "Ошибка MTR: " + ex.Message; }
         finally
@@ -477,32 +477,32 @@ public partial class MainWindow : Window
 
     private async void Services_Click(object sender, RoutedEventArgs e)
     {
-        SystemOutput.Text = "Читаем список служб Windows...";
-        SystemOutput.Text = await DiagnosticTools.RunFixedToolAsync("sc.exe", new[] { "query", "type=", "service", "state=", "all" });
+        SetOutputText(SystemOutput, "Читаем список служб Windows...");
+        SetOutputText(SystemOutput, await DiagnosticTools.RunFixedToolAsync("sc.exe", new[] { "query", "type=", "service", "state=", "all" }));
     }
 
     private async void Drivers_Click(object sender, RoutedEventArgs e)
     {
-        SystemOutput.Text = "Читаем список сетевых устройств...";
-        SystemOutput.Text = await DiagnosticTools.RunFixedToolAsync("pnputil.exe", new[] { "/enum-devices", "/class", "Net" });
+        SetOutputText(SystemOutput, "Читаем список сетевых устройств...");
+        SetOutputText(SystemOutput, await DiagnosticTools.RunFixedToolAsync("pnputil.exe", new[] { "/enum-devices", "/class", "Net" }));
     }
 
     private async void Bindings_Click(object sender, RoutedEventArgs e)
     {
-        SystemOutput.Text = "Читаем зарегистрированные сетевые компоненты...";
-        SystemOutput.Text = await DiagnosticTools.RunFixedToolAsync("netcfg.exe", new[] { "-s", "n" });
+        SetOutputText(SystemOutput, "Читаем зарегистрированные сетевые компоненты...");
+        SetOutputText(SystemOutput, await DiagnosticTools.RunFixedToolAsync("netcfg.exe", new[] { "-s", "n" }));
     }
 
     private async void SystemEvents_Click(object sender, RoutedEventArgs e)
     {
-        LogsOutput.Text = "Читаем последние системные события...";
-        LogsOutput.Text = await DiagnosticTools.RunFixedToolAsync("wevtutil.exe", new[] { "qe", "System", "/c:60", "/rd:true", "/f:text" });
+        SetOutputText(LogsOutput, "Читаем последние системные события...");
+        SetOutputText(LogsOutput, await DiagnosticTools.RunFixedToolAsync("wevtutil.exe", new[] { "qe", "System", "/c:60", "/rd:true", "/f:text" }));
     }
 
     private async void NetworkEvents_Click(object sender, RoutedEventArgs e)
     {
-        LogsOutput.Text = "Читаем журнал NetworkProfile...";
-        LogsOutput.Text = await DiagnosticTools.RunFixedToolAsync("wevtutil.exe", new[] { "qe", "Microsoft-Windows-NetworkProfile/Operational", "/c:60", "/rd:true", "/f:text" });
+        SetOutputText(LogsOutput, "Читаем журнал NetworkProfile...");
+        SetOutputText(LogsOutput, await DiagnosticTools.RunFixedToolAsync("wevtutil.exe", new[] { "qe", "Microsoft-Windows-NetworkProfile/Operational", "/c:60", "/rd:true", "/f:text" }));
     }
 
     private void Command_Click(object sender, RoutedEventArgs e) => RunCommand();
@@ -530,7 +530,7 @@ public partial class MainWindow : Window
                 AppendConsole("NET-ulenshpigel 0.1.0 — локальная диагностика Windows.");
                 break;
             case "clear":
-                ConsoleOutput.Clear();
+                SetOutputText(ConsoleOutput, string.Empty);
                 break;
             case "ipconfig":
                 await RunSystemToolAsync("ipconfig.exe", new[] { "/all" });
@@ -631,10 +631,79 @@ public partial class MainWindow : Window
         catch (Exception ex) { AppendConsole("Ошибка запуска: " + ex.Message); }
     }
 
+    private static void SetOutputText(System.Windows.Controls.RichTextBox box, string? text)
+    {
+        if (!box.Dispatcher.CheckAccess())
+        {
+            box.Dispatcher.Invoke(() => SetOutputText(box, text));
+            return;
+        }
+
+        box.Document.Blocks.Clear();
+        AppendOutputText(box, text ?? string.Empty);
+    }
+
+    private static void AppendOutputText(System.Windows.Controls.RichTextBox box, string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return;
+        if (!box.Dispatcher.CheckAccess())
+        {
+            box.Dispatcher.Invoke(() => AppendOutputText(box, text));
+            return;
+        }
+
+        var entityPattern = new System.Text.RegularExpressions.Regex(
+            @"(?<![\\w])(?:\\d{1,3}\\.){3}\\d{1,3}(?::\\d{1,5})?|[0-9A-Fa-f]{2}(?:-[0-9A-Fa-f]{2}){5}",
+            System.Text.RegularExpressions.RegexOptions.Compiled);
+        foreach (var line in text.Replace("\\r\\n", "\\n").Replace('\\r', '\\n').Split('\\n'))
+        {
+            var lower = line.ToLowerInvariant();
+            var color = lower.Contains("ошиб") || lower.Contains("не удалось") ||
+                        lower.Contains("недоступ") || lower.Contains("failed") ||
+                        lower.Contains("failure") || lower.Contains("нет соединения") ||
+                        lower.Contains("не найден") || lower.Contains("сбой")
+                ? "#FFFF647C"
+                : lower.Contains("предупреж") || lower.Contains("warning") ||
+                  lower.Contains("тайм-аут") || lower.Contains("фильтрац") ||
+                  lower.Contains("останов") || lower.Contains("неизвест")
+                    ? "#FFF3B94F"
+                    : lower.Contains("успеш") || lower.Contains("доступен") ||
+                      lower.Contains("подключён") || lower.Contains("работает") ||
+                      lower.Contains("ответ от") || lower.Contains("разрешён") ||
+                      lower.Contains("success") || lower.Contains("reachable")
+                        ? "#FF35C98A"
+                        : lower.StartsWith(">") || lower.Contains("запускаем") ||
+                          lower.Contains("выполняем") || lower.Contains("проверка ")
+                            ? "#FF42D6C5"
+                            : "#FFE8EDF2";
+
+            var paragraph = new System.Windows.Documents.Paragraph
+            {
+                Margin = new System.Windows.Thickness(0),
+                LineHeight = 17
+            };
+            var position = 0;
+            foreach (System.Text.RegularExpressions.Match match in entityPattern.Matches(line))
+            {
+                if (match.Index > position)
+                    paragraph.Inlines.Add(new System.Windows.Documents.Run(line[position..match.Index])
+                    { Foreground = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(color)) });
+                paragraph.Inlines.Add(new System.Windows.Documents.Run(match.Value)
+                { Foreground = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#FF65A9FF")), FontWeight = FontWeights.SemiBold });
+                position = match.Index + match.Length;
+            }
+            if (position < line.Length || line.Length == 0)
+                paragraph.Inlines.Add(new System.Windows.Documents.Run(line[position..])
+                { Foreground = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(color)) });
+            box.Document.Blocks.Add(paragraph);
+        }
+        box.ScrollToEnd();
+    }
+
     private void AppendConsole(string text)
     {
         if (!Dispatcher.CheckAccess()) { Dispatcher.Invoke(() => AppendConsole(text)); return; }
-        ConsoleOutput.AppendText($"[{DateTime.Now:HH:mm:ss}] {text}{Environment.NewLine}");
+        AppendOutputText(ConsoleOutput, $"[{DateTime.Now:HH:mm:ss}] {text}{Environment.NewLine}");
         ConsoleOutput.ScrollToEnd();
     }
 }
