@@ -235,7 +235,7 @@ public partial class MainWindow : Window
     private async void RestartAdapter_Click(object sender, RoutedEventArgs e)
     {
         if (!EnsureAdministratorForRecovery()) return;
-        if (AdapterPicker.SelectedItem is not string adapter) { RecoveryOutput.Text = "Сначала выберите сетевой адаптер."; return; }
+        if (AdapterPicker.SelectedItem is not string adapter) { SetOutputText(RecoveryOutput, "Сначала выберите сетевой адаптер."); return; }
         if (!ConfirmSystemAction("Перезапуск адаптера", $"Отключить и снова включить адаптер «{adapter}»? Интернет через него временно пропадёт.")) return;
         SetOutputText(RecoveryOutput, $"Перезапускаем {adapter}...");
         SetOutputText(RecoveryOutput, await RepairTools.RestartAdapterAsync(adapter));
@@ -395,7 +395,7 @@ public partial class MainWindow : Window
         SetOutputText(LogsOutput, $"ZIP-отчёт сохранён: {path}\nПеред отправкой проверьте содержимое на наличие чувствительных адресов и имён.");
             ResultText.Text = $"Диагностический ZIP-отчёт сохранён: {path}";
         }
-        catch (Exception ex) { LogsOutput.Text = "Ошибка формирования отчёта: " + ex.Message; }
+        catch (Exception ex) { SetOutputText(LogsOutput, "Ошибка формирования отчёта: " + ex.Message); }
     }
 
     private async void RouteTable_Click(object sender, RoutedEventArgs e) =>
@@ -409,7 +409,7 @@ public partial class MainWindow : Window
 
     private async void TcpTest_Click(object sender, RoutedEventArgs e)
     {
-        if (!int.TryParse(TcpPortInput.Text, out var port)) { NetworkOutput.Text = "Порт должен быть числом от 1 до 65535."; return; }
+        if (!int.TryParse(TcpPortInput.Text, out var port)) { SetOutputText(NetworkOutput, "Порт должен быть числом от 1 до 65535."); return; }
         SetOutputText(NetworkOutput, await DiagnosticTools.TestTcpAsync(TcpHostInput.Text.Trim(), port));
     }
 
@@ -465,7 +465,7 @@ public partial class MainWindow : Window
         {
             AppendOutputText(TraceOutput, "\nИзмерение остановлено. Отображается последняя накопленная статистика.");
         }
-        catch (Exception ex) { TraceOutput.Text = "Ошибка MTR: " + ex.Message; }
+        catch (Exception ex) { SetOutputText(TraceOutput, "Ошибка MTR: " + ex.Message); }
         finally
         {
             _traceCancellation?.Dispose();
