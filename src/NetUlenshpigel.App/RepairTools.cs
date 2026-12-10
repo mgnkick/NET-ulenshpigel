@@ -25,17 +25,40 @@ internal static class RepairTools
         catch { return false; }
     }
 
+    private static readonly string[] VirtualAdapterMarkers =
+    {
+        "virtual", "vmware", "virtualbox", "vbox", "hyper-v", "hyperv", "vmswitch",
+        "vethernet", "wintun", "wireguard", "tap-windows", "tap adapter", "openvpn",
+        "tailscale", "zerotier", "hamachi", "anyconnect", "cisco secure", "fortinet",
+        "forticlient", "pulse secure", "globalprotect", "checkpoint", "juniper",
+        "protonvpn", "nordlynx", "windscribe", "clash", "sing-box", "loopback"
+    };
+
+    // Only physical Ethernet/Wi-Fi adapters are eligible for quick recovery actions.
+    // Virtual/VPN interfaces remain visible in diagnostics, but are never selected
+    // for the one-click "restart adapter" action.
+    public static bool IsPhysicalAdapter(NetworkInterface adapter)
+    {
+        if (adapter.NetworkInterfaceType is not (NetworkInterfaceType.Ethernet or NetworkInterfaceType.Wireless80211))
+            return false;
+
+        var identity = $"{adapter.Name} {adapter.Description} {adapter.Id}";
+        return !VirtualAdapterMarkers.Any(marker => identity.Contains(marker, StringComparison.OrdinalIgnoreCase));
+    }
+
     public static string[] GetAdapterNames() =>
         NetworkInterface.GetAllNetworkInterfaces()
-            .Where(a => a.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+            .Where(IsPhysicalAdapter)
             .Select(a => a.Name).OrderBy(n => n).ToArray();
 
     public static async Task<string> FlushDnsAsync() =>
         await RunAsync("ipconfig.exe", new[] { "/flushdns" });
 
-    public static async Task<string> RenewDhcpAsync()
+    public static async Task<string> RenewDhcpAsync(string? adapterName = null)
     {
-        return await RunAsync("ipconfig.exe", new[] { "/renew" });
+        return string.IsNullOrWhiteSpace(adapterName)
+            ? await RunAsync("ipconfig.exe", new[] { "/renew" })
+            : await RunAsync("ipconfig.exe", new[] { "/renew", adapterName });
     }
 
     public static async Task<string> ResetWinsockAsync() =>
@@ -56,8 +79,8 @@ internal static class RepairTools
         var adapter = NetworkInterface.GetAllNetworkInterfaces()
             .FirstOrDefault(a => string.Equals(a.Name, adapterName, StringComparison.Ordinal));
         if (adapter is null) return "Адаптер не найден. Обновите список устройств.";
-        if (adapter.NetworkInterfaceType == NetworkInterfaceType.Loopback)
-            return "Нельзя перезапускать loopback-интерфейс.";
+        if (!IsPhysicalAdapter(adapter))
+            return "Блокировка безопасности: быстрый перезапуск разрешён только для физических Ethernet/Wi-Fi адаптеров. Виртуальные и VPN-интерфейсы не изменяются.";
         var disable = await RunAsync("netsh.exe", new[] { "interface", "set", "interface", $"name={adapter.Name}", "admin=disabled" });
         await Task.Delay(1800);
         var enable = await RunAsync("netsh.exe", new[] { "interface", "set", "interface", $"name={adapter.Name}", "admin=enabled" });
