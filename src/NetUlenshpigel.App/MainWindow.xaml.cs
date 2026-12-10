@@ -413,65 +413,94 @@ public partial class MainWindow : Window
         SetOutputText(NetworkOutput, await DiagnosticTools.TestTcpAsync(TcpHostInput.Text.Trim(), port));
     }
 
+    private void TracePreset_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (TracePresetPicker.SelectedIndex < 0 || TraceMaxHopsInput is null) return;
+        var profile = TracePresetPicker.SelectedIndex;
+        var values = profile switch
+        {
+            0 => (12, 1, 2, 650, false, "Минимум сетевых проб. Подходит для быстрой проверки без лишней нагрузки."),
+            1 => (20, 2, 4, 1000, false, "Сбалансированная проверка для повседневной диагностики."),
+            2 => (28, 3, 8, 1200, true, "Больше выборка и DNS-имена. Может выполняться дольше."),
+            3 => (40, 4, 12, 1500, true, "Высокая нагрузка на сеть и узлы. Используйте только по необходимости."),
+            _ => (0, 0, 0, 0, false, "Ручной режим: изменяйте параметры самостоятельно.")
+        };
+        if (profile != 4)
+        {
+            TraceMaxHopsInput.Text = values.Item1.ToString();
+            TraceProbesInput.Text = values.Item2.ToString();
+            TraceRoundsInput.Text = values.Item3.ToString();
+            TraceTimeoutInput.Text = values.Item4.ToString();
+            TraceResolveNames.IsChecked = values.Item5;
+        }
+        TracePresetDescription.Text = values.Item6;
+    }
+
     private async void Trace_Click(object sender, RoutedEventArgs e)
     {
         if (_traceCancellation is not null)
         {
+            TraceStatusText.Text = "Останавливаем измерение...";
             TraceButton.IsEnabled = false;
-            TraceButton.Content = "Останавливаем...";
             _traceCancellation.Cancel();
             return;
         }
 
-        if (!int.TryParse(TraceMaxHopsInput.Text, out var maxHops) ||
+        if (!DiagnosticTools.IsValidHost(TraceHostInput.Text.Trim()) ||
+            !int.TryParse(TraceMaxHopsInput.Text, out var maxHops) ||
             !int.TryParse(TraceProbesInput.Text, out var probes) ||
             !int.TryParse(TraceRoundsInput.Text, out var rounds) ||
             !int.TryParse(TraceTimeoutInput.Text, out var timeout))
         {
-        SetOutputText(TraceOutput, "Проверьте параметры: все числовые поля должны содержать целые числа.");
+            SetOutputText(TraceOutput, "Проверьте адрес назначения и числовые параметры MTR.");
             return;
         }
 
-        if (maxHops is < 1 or > 64 || probes is < 1 or > 10 ||
-            rounds is < 1 or > 100 || timeout is < 250 or > 10000)
+        if (maxHops is < 1 or > 40 || probes is < 1 or > 5 || rounds is < 1 or > 20 || timeout is < 250 or > 3000)
         {
-        SetOutputText(TraceOutput, "Допустимые значения: хопы 1–64; проб/хоп 1–10; циклы 1–100; тайм-аут 250–10000 мс.");
+            SetOutputText(TraceOutput, "Безопасные пределы: хопы 1–40; проб/хоп 1–5; циклы 1–20; тайм-аут 250–3000 мс.");
             return;
         }
 
-        _traceCancellation = new CancellationTokenSource();
+        if (TracePresetPicker.SelectedIndex == 3 && !ConfirmSystemAction("Агрессивный режим MTR", "Этот профиль создаёт повышенную частоту ICMP-проб и может нагружать сеть и промежуточные узлы. Продолжить?")) return;
+
+        _traceCancellation = new CancellationTokenSource(TimeSpan.FromMinutes(2));
         TraceButton.IsEnabled = true;
         TraceButton.Content = "Остановить MTR";
-        SetOutputText(TraceOutput, "Запуск MTR...\n");
+        TraceProgress.IsIndeterminate = true;
+        TraceStatusText.Text = "Измерение выполняется • лимит времени 2 минуты";
+        SetOutputText(TraceOutput, "Подготовка трассировки...");
         try
         {
+            var token = _traceCancellation.Token;
             var progress = new Progress<string>(snapshot =>
             {
-        SetOutputText(TraceOutput, snapshot);
-                TraceOutput.ScrollToEnd();
+                SetOutputText(TraceOutput, snapshot);
+                TraceStatusText.Text = token.IsCancellationRequested ? "Останавливаем..." : "Измерение выполняется...";
             });
-            var result = await DiagnosticTools.TraceRouteAsync(
-                TraceHostInput.Text.Trim(),
-                maxHops: maxHops,
-                probesPerHop: probes,
-                cancellationToken: _traceCancellation.Token,
-                timeoutMs: timeout,
-                rounds: rounds,
-                resolveNames: TraceResolveNames.IsChecked == true,
-                progress: progress);
-        SetOutputText(TraceOutput, result);
+            var result = await Task.Run(() => DiagnosticTools.TraceRouteAsync(
+                TraceHostInput.Text.Trim(), maxHops, probes, token, timeout,
+                rounds, TraceResolveNames.IsChecked == true, progress));
+            SetOutputText(TraceOutput, result);
+            TraceStatusText.Text = token.IsCancellationRequested ? "Измерение остановлено • статистика сохранена" : "Измерение завершено";
         }
         catch (OperationCanceledException)
         {
-            AppendOutputText(TraceOutput, "\nИзмерение остановлено. Отображается последняя накопленная статистика.");
+            TraceStatusText.Text = "Измерение остановлено • статистика сохранена";
+            AppendOutputText(TraceOutput, "\\nИзмерение остановлено пользователем.");
         }
-        catch (Exception ex) { SetOutputText(TraceOutput, "Ошибка MTR: " + ex.Message); }
+        catch (Exception ex)
+        {
+            TraceStatusText.Text = "Ошибка измерения";
+            SetOutputText(TraceOutput, "Ошибка MTR: " + ex.Message);
+        }
         finally
         {
             _traceCancellation?.Dispose();
             _traceCancellation = null;
             TraceButton.IsEnabled = true;
             TraceButton.Content = "Начать MTR";
+            TraceProgress.IsIndeterminate = false;
         }
     }
 
