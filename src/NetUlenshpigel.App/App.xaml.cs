@@ -3,7 +3,7 @@ using Microsoft.Win32;
 
 namespace NetUlenshpigel;
 
-public partial class App : Application
+public partial class App : System.Windows.Application
 {
     protected override void OnStartup(StartupEventArgs e)
     {
