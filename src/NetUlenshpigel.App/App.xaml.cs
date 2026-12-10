@@ -93,7 +93,11 @@ public partial class App : System.Windows.Application
 
     private void SetBrush(string key, string color)
     {
-        if (Resources[key] is not System.Windows.Media.SolidColorBrush brush) return;
-        brush.Color = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(color);
+        // XAML Freezable resources can be frozen by WPF. Never mutate the
+        // existing brush: replace it with a fresh instance instead.
+        var parsedColor = (System.Windows.Media.Color)
+            System.Windows.Media.ColorConverter.ConvertFromString(color);
+
+        Resources[key] = new System.Windows.Media.SolidColorBrush(parsedColor);
     }
 }
