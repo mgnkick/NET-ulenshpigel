@@ -475,18 +475,22 @@ public partial class MainWindow : Window
                 AppendConsole(await RepairTools.FlushDnsAsync());
                 break;
             case "renewdhcp":
-                AppendConsole(await RepairTools.RenewDhcpAsync());
+                if (!RepairTools.IsAdministrator()) AppendConsole("Требуются права администратора.");
+                else if (ConfirmSystemAction("Обновление DHCP", "Подключение временно прервётся. Продолжить?")) AppendConsole(await RepairTools.RenewDhcpAsync());
                 break;
             case "resetwinsock":
-                AppendConsole(await RepairTools.ResetWinsockAsync());
+                if (!RepairTools.IsAdministrator()) AppendConsole("Требуются права администратора.");
+                else if (ConfirmSystemAction("Сброс Winsock", "Потребуется перезагрузка Windows. Продолжить?")) AppendConsole(await RepairTools.ResetWinsockAsync());
                 break;
             case "restartservice":
                 if (string.IsNullOrWhiteSpace(argument)) AppendConsole("Укажите разрешённое имя службы: DNS-клиент, DHCP-клиент, Автонастройка WLAN, Служба сведений о сети, Список сетей.");
-                else AppendConsole(await RepairTools.RestartServiceAsync(argument));
+                else if (!RepairTools.IsAdministrator()) AppendConsole("Требуются права администратора.");
+                else if (ConfirmSystemAction("Перезапуск службы", "Перезапустить службу " + argument + "?")) AppendConsole(await RepairTools.RestartServiceAsync(argument));
                 break;
             case "restartadapter":
                 if (string.IsNullOrWhiteSpace(argument)) AppendConsole("Использование: restartadapter <точное имя адаптера>");
-                else AppendConsole(await RepairTools.RestartAdapterAsync(argument));
+                else if (!RepairTools.IsAdministrator()) AppendConsole("Требуются права администратора.");
+                else if (ConfirmSystemAction("Перезапуск адаптера", "Отключить и снова включить адаптер " + argument + "? Связь прервётся.")) AppendConsole(await RepairTools.RestartAdapterAsync(argument));
                 break;
             default:
                 AppendConsole("Неизвестная команда. Введите help. Произвольный запуск команд отключён.");
