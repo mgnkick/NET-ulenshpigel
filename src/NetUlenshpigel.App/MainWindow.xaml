@@ -3,7 +3,8 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  Title="NET-ulenshpigel" Height="800" Width="1240" MinHeight="650" MinWidth="980"
  Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}"
- WindowStartupLocation="CenterScreen">
+ WindowStartupLocation="CenterScreen"
+ Loaded="Window_Loaded" Closing="Window_Closing" StateChanged="Window_StateChanged">
  <Grid Margin="18">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <DockPanel Grid.Row="0" Margin="0,0,0,16">
@@ -53,6 +54,7 @@
   </Grid>
   <DockPanel Grid.Row="2" Margin="0,12,0,0">
    <TextBlock Text="Локальный режим • Тема Windows: автоматически" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
+   <TextBlock x:Name="AdminStatus" DockPanel.Dock="Right" Text="Права: проверка..." Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,0,18,0"/>
    <TextBlock DockPanel.Dock="Right" Text="Preview 0.1.0" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
   </DockPanel>
  </Grid>
