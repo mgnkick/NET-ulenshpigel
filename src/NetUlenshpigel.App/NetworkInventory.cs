@@ -29,6 +29,7 @@ internal static class NetworkInventory
             report.AppendLine(adapter.Name);
             report.AppendLine($"  Описание:       {adapter.Description}");
             report.AppendLine($"  Состояние:      {DescribeStatus(adapter.OperationalStatus)}");
+            report.AppendLine($"  Категория:      {(RepairTools.IsPhysicalAdapter(adapter) ? "ФИЗИЧЕСКИЙ адаптер" : "ВИРТУАЛЬНЫЙ / VPN-интерфейс")}");
             report.AppendLine($"  Тип:            {adapter.NetworkInterfaceType}");
             report.AppendLine($"  Скорость:       {(adapter.Speed > 0 ? $"{adapter.Speed / 1_000_000} Мбит/с" : "не определена")}");
             report.AppendLine($"  MAC:            {FormatMac(adapter.GetPhysicalAddress().GetAddressBytes())}");
