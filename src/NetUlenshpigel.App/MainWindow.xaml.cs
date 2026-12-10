@@ -153,9 +153,11 @@ public partial class MainWindow : Window
         if (ConsoleNav is null) return;
         ModeToggle.Content = IsEngineering ? "Инженерный режим" : "Простой режим";
         ConsoleNav.Visibility = IsEngineering ? Visibility.Visible : Visibility.Collapsed;
-        RouteNav.Visibility = IsEngineering ? Visibility.Visible : Visibility.Collapsed;
-        SystemNav.Visibility = IsEngineering ? Visibility.Visible : Visibility.Collapsed;
-        LogsNav.Visibility = IsEngineering ? Visibility.Visible : Visibility.Collapsed;
+        RouteNav.Visibility = Visibility.Visible;
+        SystemNav.Visibility = Visibility.Visible;
+        LogsNav.Visibility = Visibility.Visible;
+        if (!IsEngineering && ConsolePage.Visibility == Visibility.Visible)
+            Nav_Click(HomeNavButton, new RoutedEventArgs());
     }
 
     private void Nav_Click(object sender, RoutedEventArgs e)
