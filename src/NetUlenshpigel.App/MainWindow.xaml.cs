@@ -19,6 +19,7 @@ public partial class MainWindow : Window
     private readonly Forms.NotifyIcon _trayIcon;
     private bool _allowExit;
     private bool _adminCheckDone;
+    private CancellationTokenSource? _traceCancellation;
 
     public MainWindow()
     {
@@ -162,17 +163,18 @@ public partial class MainWindow : Window
         HomePage.Visibility = page == "home" ? Visibility.Visible : Visibility.Collapsed;
         ConsolePage.Visibility = page == "console" && IsEngineering ? Visibility.Visible : Visibility.Collapsed;
         PlaceholderPage.Visibility = page is not "home" and not "console" ? Visibility.Visible : Visibility.Collapsed;
-        NetworkScanButton.Visibility = page == "network" ? Visibility.Visible : Visibility.Collapsed;
-        NetworkOutput.Visibility = page == "network" ? Visibility.Visible : Visibility.Collapsed;
-        if (PlaceholderPage.Visibility != Visibility.Visible) return;
+        NetworkToolsPage.Visibility = page == "network" ? Visibility.Visible : Visibility.Collapsed;
+        RouteToolsPage.Visibility = page == "route" ? Visibility.Visible : Visibility.Collapsed;
+        SystemToolsPage.Visibility = page == "system" ? Visibility.Visible : Visibility.Collapsed;
+        LogsToolsPage.Visibility = page == "logs" ? Visibility.Visible : Visibility.Collapsed;
 
         (PageTitle.Text, PageDescription.Text) = page switch
         {
-            "network" => ("Проверка сети", "Интерфейсы, шлюз, DNS, доступность узлов и качество соединения."),
-            "route" => ("Маршрут / WinMTR", "Трассировка с измерениями по каждому хопу. Отсутствие ICMP-ответа от промежуточного маршрутизатора само по себе не доказывает потерю транзитного трафика."),
-            "system" => ("Службы и драйверы", "Инвентаризация сетевых служб, драйверов, устройств и зависимостей. По умолчанию — только чтение."),
-            "logs" => ("Журнал и отчёты", "Подробные локальные журналы, фильтрация событий и экспорт диагностического ZIP-пакета."),
-            _ => ("Раздел", "Раздел готовится.")
+            "network" => ("Проверка сети", "Адаптеры, адреса, шлюзы, DNS, таблицы маршрутизации, ARP и проверка TCP-портов."),
+            "route" => ("Маршрут / WinMTR", "Последовательная трассировка с повторными ICMP-пробами. Потери промежуточных ICMP-ответов не трактуются как потери транзитного трафика."),
+            "system" => ("Службы и драйверы", "Инвентаризация служб Windows, сетевых устройств и сетевых компонентов. Все операции только для чтения."),
+            "logs" => ("Журнал и отчёты", "Просмотр системных и сетевых событий Windows, экспорт локального диагностического ZIP-отчёта."),
+            _ => ("Раздел", "Выберите диагностический инструмент.")
         };
     }
 
@@ -240,12 +242,91 @@ public partial class MainWindow : Window
         return "Внешние узлы не ответили на ICMP. Это может быть фильтрация ping, проблема маршрута или отсутствие доступа. Нужны дополнительные TCP/DNS-проверки.";
     }
 
-    private void Report_Click(object sender, RoutedEventArgs e)
+    private async void Report_Click(object sender, RoutedEventArgs e)
     {
-        var report = $"NET-ulenshpigel quick report\r\nTime: {DateTimeOffset.Now:O}\r\nMachine: {Environment.MachineName}\r\nOS: {Environment.OSVersion}\r\n";
-        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), $"NET-ulenshpigel-report-{DateTime.Now:yyyyMMdd-HHmmss}.txt");
-        File.WriteAllText(path, report);
-        ResultText.Text = $"Базовый отчёт сохранён на рабочем столе:\n{path}";
+        try
+        {
+            LogsOutput.Text = "Собираем инвентаризацию, IP-конфигурацию, маршруты и ARP-таблицу...";
+            var path = await DiagnosticTools.ExportReportAsync();
+            LogsOutput.Text = $"ZIP-отчёт сохранён: {path}\nПеред отправкой проверьте содержимое на наличие чувствительных адресов и имён.";
+            ResultText.Text = $"Диагностический ZIP-отчёт сохранён: {path}";
+        }
+        catch (Exception ex) { LogsOutput.Text = "Ошибка формирования отчёта: " + ex.Message; }
+    }
+
+    private async void RouteTable_Click(object sender, RoutedEventArgs e) =>
+        NetworkOutput.Text = await DiagnosticTools.RunFixedToolAsync("route.exe", new[] { "print" });
+
+    private async void ArpTable_Click(object sender, RoutedEventArgs e) =>
+        NetworkOutput.Text = await DiagnosticTools.RunFixedToolAsync("arp.exe", new[] { "-a" });
+
+    private async void IpConfig_Click(object sender, RoutedEventArgs e) =>
+        NetworkOutput.Text = await DiagnosticTools.RunFixedToolAsync("ipconfig.exe", new[] { "/all" });
+
+    private async void TcpTest_Click(object sender, RoutedEventArgs e)
+    {
+        if (!int.TryParse(TcpPortInput.Text, out var port)) { NetworkOutput.Text = "Порт должен быть числом от 1 до 65535."; return; }
+        NetworkOutput.Text = await DiagnosticTools.TestTcpAsync(TcpHostInput.Text.Trim(), port);
+    }
+
+    private async void Trace_Click(object sender, RoutedEventArgs e)
+    {
+        if (_traceCancellation is not null)
+        {
+            _traceCancellation.Cancel();
+            TraceButton.Content = "Начать трассировку";
+            _traceCancellation.Dispose();
+            _traceCancellation = null;
+            TraceOutput.AppendText("\\nТрассировка остановлена пользователем.");
+            return;
+        }
+
+        _traceCancellation = new CancellationTokenSource();
+        TraceButton.Content = "Остановить";
+        TraceOutput.Text = "Запускаем трассировку...\\n";
+        try
+        {
+            var result = await DiagnosticTools.TraceRouteAsync(TraceHostInput.Text.Trim(), cancellationToken: _traceCancellation.Token);
+            TraceOutput.Text = result;
+        }
+        catch (OperationCanceledException) { TraceOutput.AppendText("\\nТрассировка отменена."); }
+        catch (Exception ex) { TraceOutput.Text = "Ошибка трассировки: " + ex.Message; }
+        finally
+        {
+            _traceCancellation?.Dispose();
+            _traceCancellation = null;
+            TraceButton.Content = "Начать трассировку";
+        }
+    }
+
+    private async void Services_Click(object sender, RoutedEventArgs e)
+    {
+        SystemOutput.Text = "Читаем список служб Windows...";
+        SystemOutput.Text = await DiagnosticTools.RunFixedToolAsync("sc.exe", new[] { "query", "type=", "service", "state=", "all" });
+    }
+
+    private async void Drivers_Click(object sender, RoutedEventArgs e)
+    {
+        SystemOutput.Text = "Читаем список сетевых устройств...";
+        SystemOutput.Text = await DiagnosticTools.RunFixedToolAsync("pnputil.exe", new[] { "/enum-devices", "/class", "Net" });
+    }
+
+    private async void Bindings_Click(object sender, RoutedEventArgs e)
+    {
+        SystemOutput.Text = "Читаем зарегистрированные сетевые компоненты...";
+        SystemOutput.Text = await DiagnosticTools.RunFixedToolAsync("netcfg.exe", new[] { "-s", "n" });
+    }
+
+    private async void SystemEvents_Click(object sender, RoutedEventArgs e)
+    {
+        LogsOutput.Text = "Читаем последние системные события...";
+        LogsOutput.Text = await DiagnosticTools.RunFixedToolAsync("wevtutil.exe", new[] { "qe", "System", "/c:60", "/rd:true", "/f:text" });
+    }
+
+    private async void NetworkEvents_Click(object sender, RoutedEventArgs e)
+    {
+        LogsOutput.Text = "Читаем журнал NetworkProfile...";
+        LogsOutput.Text = await DiagnosticTools.RunFixedToolAsync("wevtutil.exe", new[] { "qe", "Microsoft-Windows-NetworkProfile/Operational", "/c:60", "/rd:true", "/f:text" });
     }
 
     private void Command_Click(object sender, RoutedEventArgs e) => RunCommand();
