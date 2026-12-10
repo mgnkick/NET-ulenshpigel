@@ -493,14 +493,21 @@ public partial class MainWindow : Window
             var targetHost = TraceHostInput.Text.Trim();
             var resolveNames = TraceResolveNames.IsChecked == true;
             var token = _traceCancellation.Token;
+            // MTR выполняется вне UI-потока. Все обращения к WPF-контролам
+            // выполняются только через Dispatcher, чтобы исключить cross-thread exceptions.
             var progress = new Progress<string>(snapshot =>
             {
-                SetOutputText(TraceOutput, snapshot);
-                TraceStatusText.Text = token.IsCancellationRequested ? "Останавливаем..." : "Измерение выполняется...";
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    SetOutputText(TraceOutput, snapshot);
+                    TraceStatusText.Text = token.IsCancellationRequested
+                        ? "Останавливаем..."
+                        : "Измерение выполняется...";
+                }));
             });
-            var result = await DiagnosticTools.TraceRouteAsync(
+            var result = await Task.Run(() => DiagnosticTools.TraceRouteAsync(
                 targetHost, maxHops, probes, token, timeout,
-                rounds, resolveNames, progress);
+                rounds, resolveNames, progress));
             SetOutputText(TraceOutput, result);
             TraceStatusText.Text = token.IsCancellationRequested ? "Измерение остановлено • статистика сохранена" : "Измерение завершено";
         }
