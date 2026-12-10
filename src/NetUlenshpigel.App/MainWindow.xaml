@@ -52,12 +52,53 @@
        <TextBox x:Name="CommandInput" Height="38" VerticalContentAlignment="Center" Background="{StaticResource ConsoleBackgroundBrush}" Foreground="{StaticResource TextBrush}" BorderBrush="#304052" Padding="8" FontFamily="Consolas" KeyDown="CommandInput_KeyDown"/>
       </DockPanel>
      </Grid>
-     <StackPanel x:Name="PlaceholderPage" Visibility="Collapsed">
-      <TextBlock x:Name="PageTitle" FontSize="25" FontWeight="SemiBold"/>
-      <TextBlock x:Name="PageDescription" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,10,0,0"/>
-      <Button x:Name="NetworkScanButton" Content="Сканировать сетевые адаптеры" Click="NetworkScan_Click" HorizontalAlignment="Left" Margin="0,20,0,10" Visibility="Collapsed"/>
-      <TextBox x:Name="NetworkOutput" Visibility="Collapsed" Height="430" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Background="{StaticResource ConsoleBackgroundBrush}" Foreground="{StaticResource TextBrush}" BorderBrush="{StaticResource BorderBrush}" Padding="12" FontFamily="Consolas"/>
-     </StackPanel>
+     <Grid x:Name="PlaceholderPage" Visibility="Collapsed">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+      <TextBlock x:Name="PageTitle" Grid.Row="0" FontSize="25" FontWeight="SemiBold"/>
+      <TextBlock x:Name="PageDescription" Grid.Row="1" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,8,0,14"/>
+      <Grid Grid.Row="2">
+       <Grid x:Name="NetworkToolsPage" Visibility="Collapsed">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <WrapPanel Grid.Row="0">
+         <Button Content="Адаптеры и IP" Click="NetworkScan_Click"/>
+         <Button Content="Маршруты" Click="RouteTable_Click"/>
+         <Button Content="ARP / соседи" Click="ArpTable_Click"/>
+         <Button Content="Полный ipconfig" Click="IpConfig_Click"/>
+         <TextBox x:Name="TcpHostInput" Width="170" Height="34" Text="1.1.1.1" VerticalContentAlignment="Center" Margin="0,0,8,8"/>
+         <TextBox x:Name="TcpPortInput" Width="70" Height="34" Text="443" VerticalContentAlignment="Center" Margin="0,0,8,8"/>
+         <Button Content="TCP-тест" Click="TcpTest_Click"/>
+        </WrapPanel>
+        <TextBox Grid.Row="1" x:Name="NetworkOutput" IsReadOnly="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Background="{StaticResource ConsoleBackgroundBrush}" Foreground="{StaticResource TextBrush}" BorderBrush="{StaticResource BorderBrush}" Padding="12" FontFamily="Consolas"/>
+       </Grid>
+       <Grid x:Name="RouteToolsPage" Visibility="Collapsed">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <DockPanel Grid.Row="0" Margin="0,0,0,10">
+         <Button DockPanel.Dock="Right" x:Name="TraceButton" Content="Начать трассировку" Click="Trace_Click"/>
+         <TextBox x:Name="TraceHostInput" Text="1.1.1.1" Width="260" Height="36" VerticalContentAlignment="Center" Margin="0,0,8,8"/>
+         <TextBlock Text="Узел назначения" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="0,0,8,8"/>
+        </DockPanel>
+        <TextBox Grid.Row="1" x:Name="TraceOutput" IsReadOnly="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Background="{StaticResource ConsoleBackgroundBrush}" Foreground="{StaticResource ConsoleTextBrush}" BorderBrush="{StaticResource BorderBrush}" Padding="12" FontFamily="Consolas"/>
+       </Grid>
+       <Grid x:Name="SystemToolsPage" Visibility="Collapsed">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <WrapPanel Grid.Row="0">
+         <Button Content="Службы Windows" Click="Services_Click"/>
+         <Button Content="Сетевые устройства" Click="Drivers_Click"/>
+         <Button Content="Сетевые компоненты" Click="Bindings_Click"/>
+        </WrapPanel>
+        <TextBox Grid.Row="1" x:Name="SystemOutput" IsReadOnly="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Background="{StaticResource ConsoleBackgroundBrush}" Foreground="{StaticResource TextBrush}" BorderBrush="{StaticResource BorderBrush}" Padding="12" FontFamily="Consolas"/>
+       </Grid>
+       <Grid x:Name="LogsToolsPage" Visibility="Collapsed">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <WrapPanel Grid.Row="0">
+         <Button Content="Системные события" Click="SystemEvents_Click"/>
+         <Button Content="События сети" Click="NetworkEvents_Click"/>
+         <Button Content="Экспорт ZIP-отчёта" Click="Report_Click"/>
+        </WrapPanel>
+        <TextBox Grid.Row="1" x:Name="LogsOutput" IsReadOnly="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Background="{StaticResource ConsoleBackgroundBrush}" Foreground="{StaticResource TextBrush}" BorderBrush="{StaticResource BorderBrush}" Padding="12" FontFamily="Consolas"/>
+       </Grid>
+      </Grid>
+     </Grid>
     </Grid>
    </Border>
   </Grid>
