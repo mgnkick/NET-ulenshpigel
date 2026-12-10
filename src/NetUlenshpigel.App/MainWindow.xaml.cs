@@ -653,7 +653,8 @@ public partial class MainWindow : Window
         }
 
         var entityPattern = new System.Text.RegularExpressions.Regex(
-            @"(?<![\w])(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?|[0-9A-Fa-f]{2}(?:-[0-9A-Fa-f]{2}){5}",
+            @"(?i)\b(?:АДАПТЕР|ШЛЮЗ|DNS|IPv4|IPv6|MAC|СЛУЖБА|УЗЕЛ|HOST|DEVICE|INTERFACE)\b|(?<![\w])(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?|[0-9A-Fa-f]{2}(?:-[0-9A-Fa-f]{2}){5}|(?:[a-z0-9-]+\.)+[a-z]{2,}",
+
             System.Text.RegularExpressions.RegexOptions.Compiled);
         foreach (var line in text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'))
         {
