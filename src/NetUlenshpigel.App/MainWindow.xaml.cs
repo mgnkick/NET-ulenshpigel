@@ -171,12 +171,14 @@ public partial class MainWindow : Window
         ConsolePage.Visibility = page == "console" && IsEngineering ? Visibility.Visible : Visibility.Collapsed;
         PlaceholderPage.Visibility = page is not "home" and not "console" ? Visibility.Visible : Visibility.Collapsed;
         NetworkToolsPage.Visibility = page == "network" ? Visibility.Visible : Visibility.Collapsed;
+        RecoveryToolsPage.Visibility = page == "recovery" ? Visibility.Visible : Visibility.Collapsed;
         RouteToolsPage.Visibility = page == "route" ? Visibility.Visible : Visibility.Collapsed;
         SystemToolsPage.Visibility = page == "system" ? Visibility.Visible : Visibility.Collapsed;
         LogsToolsPage.Visibility = page == "logs" ? Visibility.Visible : Visibility.Collapsed;
 
         (PageTitle.Text, PageDescription.Text) = page switch
         {
+            "recovery" => ("Восстановление", "Безопасные инструменты для восстановления сетевого подключения Windows."),
             "network" => ("Проверка сети", "Адаптеры, адреса, шлюзы, DNS, таблицы маршрутизации, ARP и проверка TCP-портов."),
             "route" => ("Маршрут / WinMTR", "Последовательная трассировка с повторными ICMP-пробами. Потери промежуточных ICMP-ответов не трактуются как потери транзитного трафика."),
             "system" => ("Службы и драйверы", "Инвентаризация служб Windows, сетевых устройств и сетевых компонентов. Все операции только для чтения."),
