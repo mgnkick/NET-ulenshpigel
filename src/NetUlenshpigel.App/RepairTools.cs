@@ -73,7 +73,9 @@ internal static class RepairTools
                 UseShellExecute = false,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
-                CreateNoWindow = true
+                CreateNoWindow = true,
+                StandardOutputEncoding = CommandOutputEncoding.Current,
+                StandardErrorEncoding = CommandOutputEncoding.Current
             };
             foreach (var arg in args) psi.ArgumentList.Add(arg);
             using var process = Process.Start(psi);
