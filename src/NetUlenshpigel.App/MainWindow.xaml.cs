@@ -650,14 +650,22 @@ public partial class MainWindow : Window
             foreach (var arg in args) start.ArgumentList.Add(arg);
             using var process = Process.Start(start);
             if (process is null) { AppendConsole("Не удалось запустить инструмент Windows."); return; }
-            var outputTask = process.StandardOutput.ReadToEndAsync();
-            var errorTask = process.StandardError.ReadToEndAsync();
+            var outputTask = ReadProcessStreamAsync(process.StandardOutput.BaseStream);
+            var errorTask = ReadProcessStreamAsync(process.StandardError.BaseStream);
             await process.WaitForExitAsync();
-            AppendConsole(await outputTask);
-            var error = await errorTask;
+            var output = CommandOutputEncoding.Decode(await outputTask);
+            var error = CommandOutputEncoding.Decode(await errorTask);
+            if (!string.IsNullOrWhiteSpace(output)) AppendConsole(output);
             if (!string.IsNullOrWhiteSpace(error)) AppendConsole(error);
         }
         catch (Exception ex) { AppendConsole("Ошибка запуска: " + ex.Message); }
+    }
+
+    private static async Task<byte[]> ReadProcessStreamAsync(Stream stream)
+    {
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer);
+        return buffer.ToArray();
     }
 
     private static void SetOutputText(System.Windows.Controls.RichTextBox box, string? text)
