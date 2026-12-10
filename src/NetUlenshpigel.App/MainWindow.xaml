@@ -1,7 +1,7 @@
 <Window x:Class="NetUlenshpigel.MainWindow"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="NET-ulenshpigel" Height="800" Width="1240" MinHeight="650" MinWidth="980"
+ Title="NET-ulenshpigel" Height="800" Width="1240" MinHeight="560" MinWidth="760"
  Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}"
  WindowStartupLocation="CenterScreen"
  Loaded="Window_Loaded" Closing="Window_Closing" StateChanged="Window_StateChanged">
@@ -37,12 +37,21 @@
       <TextBlock Text="РЕЗУЛЬТАТ ДИАГНОСТИКИ" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,22,0,8"/>
       <Border Background="{StaticResource PanelBrush}" CornerRadius="8" Padding="16"><TextBlock x:Name="ResultText" Text="Пока проверок не выполнялось." TextWrapping="Wrap"/></Border>
      </StackPanel>
-     <StackPanel x:Name="ConsolePage" Visibility="Collapsed">
-      <TextBlock Text="Инженерная консоль" FontSize="25" FontWeight="SemiBold"/>
-      <TextBlock Text="Введите help для списка встроенных команд. Произвольный запуск команд оболочки отключён." Foreground="{StaticResource MutedBrush}" Margin="0,6,0,14"/>
-      <TextBox x:Name="ConsoleOutput" Height="420" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Background="{StaticResource ConsoleBackgroundBrush}" Foreground="{StaticResource ConsoleTextBrush}" BorderBrush="#304052" Padding="12" FontFamily="Consolas"/>
-      <DockPanel Margin="0,12,0,0"><Button DockPanel.Dock="Right" Content="Выполнить" Click="Command_Click"/><TextBox x:Name="CommandInput" Height="36" VerticalContentAlignment="Center" Background="{StaticResource ConsoleBackgroundBrush}" Foreground="{StaticResource TextBrush}" BorderBrush="#304052" Padding="8" FontFamily="Consolas" KeyDown="CommandInput_KeyDown"/></DockPanel>
-     </StackPanel>
+     <Grid x:Name="ConsolePage" Visibility="Collapsed">
+      <Grid.RowDefinitions>
+       <RowDefinition Height="Auto"/>
+       <RowDefinition Height="Auto"/>
+       <RowDefinition Height="*"/>
+       <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+      <TextBlock Grid.Row="0" Text="Инженерная консоль" FontSize="25" FontWeight="SemiBold"/>
+      <TextBlock Grid.Row="1" Text="Введите help для списка встроенных команд. Произвольный запуск команд оболочки отключён." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,6,0,14"/>
+      <TextBox Grid.Row="2" x:Name="ConsoleOutput" MinHeight="120" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" VerticalAlignment="Stretch" Background="{StaticResource ConsoleBackgroundBrush}" Foreground="{StaticResource ConsoleTextBrush}" BorderBrush="#304052" Padding="12" FontFamily="Consolas"/>
+      <DockPanel Grid.Row="3" Margin="0,12,0,0" LastChildFill="True">
+       <Button DockPanel.Dock="Right" Content="Выполнить" Click="Command_Click" MinWidth="110"/>
+       <TextBox x:Name="CommandInput" Height="38" VerticalContentAlignment="Center" Background="{StaticResource ConsoleBackgroundBrush}" Foreground="{StaticResource TextBrush}" BorderBrush="#304052" Padding="8" FontFamily="Consolas" KeyDown="CommandInput_KeyDown"/>
+      </DockPanel>
+     </Grid>
      <StackPanel x:Name="PlaceholderPage" Visibility="Collapsed">
       <TextBlock x:Name="PageTitle" FontSize="25" FontWeight="SemiBold"/>
       <TextBlock x:Name="PageDescription" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,10,0,0"/>
