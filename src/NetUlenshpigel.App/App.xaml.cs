@@ -81,14 +81,14 @@ public partial class App : System.Windows.Application
             // If Windows theme cannot be read, use the application's dark default.
         }
 
-        SetBrush("BackgroundBrush", useLightTheme ? "#F3F6F9" : "#10151D");
-        SetBrush("PanelBrush", useLightTheme ? "#FFFFFF" : "#18212D");
-        SetBrush("AccentBrush", "#20A875");
-        SetBrush("TextBrush", useLightTheme ? "#17212B" : "#E8EEF5");
-        SetBrush("MutedBrush", useLightTheme ? "#5D6B79" : "#94A3B8");
-        SetBrush("BorderBrush", useLightTheme ? "#D5DEE7" : "#304052");
-        SetBrush("ConsoleBackgroundBrush", useLightTheme ? "#F7FAFC" : "#0B1017");
-        SetBrush("ConsoleTextBrush", useLightTheme ? "#155B3C" : "#B8F4D6");
+        SetBrush("BackgroundBrush", useLightTheme ? "#F1F3F5" : "#111418");
+        SetBrush("PanelBrush", useLightTheme ? "#FFFFFF" : "#1B2027");
+        SetBrush("AccentBrush", useLightTheme ? "#087F78" : "#42D6C5");
+        SetBrush("TextBrush", useLightTheme ? "#20262D" : "#F2F4F7");
+        SetBrush("MutedBrush", useLightTheme ? "#66717D" : "#A2ABB7");
+        SetBrush("BorderBrush", useLightTheme ? "#D5DAE0" : "#343C47");
+        SetBrush("ConsoleBackgroundBrush", useLightTheme ? "#F7F8FA" : "#0B0E12");
+        SetBrush("ConsoleTextBrush", useLightTheme ? "#20262D" : "#E8EDF2");
     }
 
     private void SetBrush(string key, string color)
