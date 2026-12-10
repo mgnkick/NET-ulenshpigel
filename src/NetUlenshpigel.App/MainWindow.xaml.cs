@@ -47,6 +47,7 @@ public partial class MainWindow : Window
     {
         if (_adminCheckDone) return;
         _adminCheckDone = true;
+        RefreshAdapterPicker();
         await CheckAdministratorRightsAsync();
     }
 
@@ -176,6 +177,58 @@ public partial class MainWindow : Window
             "logs" => ("Журнал и отчёты", "Просмотр системных и сетевых событий Windows, экспорт локального диагностического ZIP-отчёта."),
             _ => ("Раздел", "Выберите диагностический инструмент.")
         };
+    }
+
+
+    private void RefreshAdapters_Click(object sender, RoutedEventArgs e) => RefreshAdapterPicker();
+
+    private void RefreshAdapterPicker()
+    {
+        if (AdapterPicker is null) return;
+        var selected = AdapterPicker.SelectedItem as string;
+        AdapterPicker.ItemsSource = RepairTools.GetAdapterNames();
+        if (selected is not null && AdapterPicker.Items.Contains(selected)) AdapterPicker.SelectedItem = selected;
+        else if (AdapterPicker.Items.Count > 0) AdapterPicker.SelectedIndex = 0;
+    }
+
+    private bool ConfirmSystemAction(string title, string message) =>
+        WpfMessageBox.Show(message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+
+    private async void FlushDns_Click(object sender, RoutedEventArgs e)
+    {
+        RecoveryOutput.Text = "Очищаем DNS-кэш...";
+        RecoveryOutput.Text = await RepairTools.FlushDnsAsync();
+    }
+
+    private async void RenewDhcp_Click(object sender, RoutedEventArgs e)
+    {
+        if (!ConfirmSystemAction("Обновление DHCP", "Сетевое подключение может временно прерваться. Продолжить?")) return;
+        RecoveryOutput.Text = "Обновляем DHCP-адреса...";
+        RecoveryOutput.Text = await RepairTools.RenewDhcpAsync();
+    }
+
+    private async void ResetWinsock_Click(object sender, RoutedEventArgs e)
+    {
+        if (!ConfirmSystemAction("Сброс Winsock", "Будет сброшен каталог Winsock. Для применения потребуется перезагрузка Windows. Продолжить?")) return;
+        RecoveryOutput.Text = "Выполняем сброс Winsock...";
+        RecoveryOutput.Text = await RepairTools.ResetWinsockAsync();
+    }
+
+    private async void RestartAdapter_Click(object sender, RoutedEventArgs e)
+    {
+        if (AdapterPicker.SelectedItem is not string adapter) { RecoveryOutput.Text = "Сначала выберите сетевой адаптер."; return; }
+        if (!ConfirmSystemAction("Перезапуск адаптера", $"Отключить и снова включить адаптер «{adapter}»? Интернет через него временно пропадёт.")) return;
+        RecoveryOutput.Text = $"Перезапускаем {adapter}...";
+        RecoveryOutput.Text = await RepairTools.RestartAdapterAsync(adapter);
+        RefreshAdapterPicker();
+    }
+
+    private async void RestartService_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not WpfButton button || button.Tag is not string service) return;
+        if (!ConfirmSystemAction("Перезапуск службы", $"Перезапустить службу «{service}»? Это может повлиять на сетевое подключение.")) return;
+        RecoveryOutput.Text = $"Перезапускаем службу {service}...";
+        RecoveryOutput.Text = await RepairTools.RestartServiceAsync(service);
     }
 
     private void NetworkScan_Click(object sender, RoutedEventArgs e)
