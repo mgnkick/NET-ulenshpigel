@@ -41,8 +41,8 @@ internal static class ConnectivityDiagnostics
         foreach (var item in interfaces.OrderByDescending(x => x.Physical).ThenBy(x => x.Adapter.Name))
         {
             var role = item.Physical ? "ФИЗИЧЕСКИЙ" : "ВИРТУАЛЬНЫЙ / VPN";
-            var gateway = item.Properties!.GatewayAddresses.FirstOrDefault(g => g.Address.AddressFamily == AddressFamily.InterNetwork)?.Address;
-            log.AppendLine($"[{role}] {item.Adapter.Name} | {item.Adapter.NetworkInterfaceType} | {item.Adapter.OperationalStatus} | IPv4-шлюз: {gateway?.ToString() ?? "нет"}");
+            var gatewayAddress = item.Properties!.GatewayAddresses.FirstOrDefault(g => g.Address.AddressFamily == AddressFamily.InterNetwork)?.Address;
+            log.AppendLine($"[{role}] {item.Adapter.Name} | {item.Adapter.NetworkInterfaceType} | {item.Adapter.OperationalStatus} | IPv4-шлюз: {gatewayAddress?.ToString() ?? "нет"}");
             log.AppendLine($"    {item.Adapter.Description}");
         }
 
