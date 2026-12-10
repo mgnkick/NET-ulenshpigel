@@ -279,7 +279,7 @@ public partial class MainWindow : Window
         try
         {
             _lastConnectivityResult = await ConnectivityDiagnostics.RunAsync();
-            ResultText.Text = _lastConnectivityResult.Summary + "\\n\\n" +
+            ResultText.Text = _lastConnectivityResult.Summary + Environment.NewLine + Environment.NewLine +
                 _lastConnectivityResult.Diagnosis;
             RecommendationText.Text = "Рекомендация: " + _lastConnectivityResult.Recommendation;
             RepairActionButton.Visibility = _lastConnectivityResult.SuggestedRepair == SuggestedRepair.None
@@ -325,7 +325,7 @@ public partial class MainWindow : Window
                     "Windows запросит новые IP-параметры. Подключение может временно прерваться. Продолжить?")) return;
                 RepairActionButton.IsEnabled = false;
         SetOutputText(RecoveryOutput, "Обновляем DHCP-адреса...");
-                operationResult = await RepairTools.RenewDhcpAsync();
+                operationResult = await RepairTools.RenewDhcpAsync(result.AdapterName);
                 break;
 
             case SuggestedRepair.RestartAdapter:
