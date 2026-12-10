@@ -532,8 +532,8 @@ public partial class MainWindow : Window
 
     private async void Drivers_Click(object sender, RoutedEventArgs e)
     {
-        SetOutputText(SystemOutput, "Читаем список сетевых устройств...");
-        SetOutputText(SystemOutput, await DiagnosticTools.RunFixedToolAsync("pnputil.exe", new[] { "/enum-devices", "/class", "Net" }));
+        SetOutputText(SystemOutput, "Получаем список сетевых PnP-устройств и сведения о драйверах...");
+        SetOutputText(SystemOutput, await NetworkDeviceInventory.CreateReportAsync());
     }
 
     private async void Bindings_Click(object sender, RoutedEventArgs e)
