@@ -1,0 +1,57 @@
+<Window x:Class="NetUlenshpigel.MainWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="NET-ulenshpigel" Height="800" Width="1240" MinHeight="650" MinWidth="980"
+ Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}"
+ WindowStartupLocation="CenterScreen">
+ <Grid Margin="18">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <DockPanel Grid.Row="0" Margin="0,0,0,16">
+   <StackPanel><TextBlock Text="NET-ulenshpigel" FontSize="25" FontWeight="Bold"/><TextBlock Text="Локальная диагностика Windows" Foreground="{StaticResource MutedBrush}"/></StackPanel>
+   <ToggleButton x:Name="ModeToggle" DockPanel.Dock="Right" Content="Простой режим" Width="160" Height="36" Checked="ModeToggle_Changed" Unchecked="ModeToggle_Changed"/>
+  </DockPanel>
+  <Grid Grid.Row="1">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+   <Border Grid.Column="0" Background="{StaticResource PanelBrush}" CornerRadius="12" Padding="12" Margin="0,0,14,0">
+    <StackPanel x:Name="Navigation">
+     <TextBlock Text="РАЗДЕЛЫ" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="8,4,0,12"/>
+     <Button Content="Обзор" Tag="home" Click="Nav_Click"/>
+     <Button Content="Проверка сети" Tag="network" Click="Nav_Click"/>
+     <Button Content="Маршрут / WinMTR" Tag="route" Click="Nav_Click"/>
+     <Button Content="Службы и драйверы" Tag="system" Click="Nav_Click"/>
+     <Button Content="Журнал и отчёты" Tag="logs" Click="Nav_Click"/>
+     <Button x:Name="ConsoleNav" Content="Инженерная консоль" Tag="console" Click="Nav_Click" Visibility="Collapsed"/>
+    </StackPanel>
+   </Border>
+   <Border Grid.Column="1" Background="{StaticResource PanelBrush}" CornerRadius="12" Padding="24">
+    <Grid>
+     <StackPanel x:Name="HomePage">
+      <TextBlock Text="Добро пожаловать!" FontSize="27" FontWeight="SemiBold"/>
+      <TextBlock Text="Начните с быстрой проверки. Программа проверит основные компоненты подключения и объяснит результат." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,8,0,22"/>
+      <WrapPanel>
+       <Button Content="Проверить интернет" Padding="20,14" Background="{StaticResource AccentBrush}" Foreground="#08150F" Click="QuickCheck_Click"/>
+       <Button Content="Проверить DNS" Padding="20,14" Click="DnsCheck_Click"/>
+       <Button Content="Собрать отчёт" Padding="20,14" Click="Report_Click"/>
+      </WrapPanel>
+      <TextBlock Text="РЕЗУЛЬТАТ ДИАГНОСТИКИ" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,22,0,8"/>
+      <Border Background="#111923" CornerRadius="8" Padding="16"><TextBlock x:Name="ResultText" Text="Пока проверок не выполнялось." TextWrapping="Wrap"/></Border>
+     </StackPanel>
+     <StackPanel x:Name="ConsolePage" Visibility="Collapsed">
+      <TextBlock Text="Инженерная консоль" FontSize="25" FontWeight="SemiBold"/>
+      <TextBlock Text="Введите help для списка встроенных команд. Произвольный запуск команд оболочки отключён." Foreground="{StaticResource MutedBrush}" Margin="0,6,0,14"/>
+      <TextBox x:Name="ConsoleOutput" Height="420" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Background="#0B1017" Foreground="#B8F4D6" BorderBrush="#304052" Padding="12" FontFamily="Consolas"/>
+      <DockPanel Margin="0,12,0,0"><Button DockPanel.Dock="Right" Content="Выполнить" Click="Command_Click"/><TextBox x:Name="CommandInput" Height="36" VerticalContentAlignment="Center" Background="#0B1017" Foreground="{StaticResource TextBrush}" BorderBrush="#304052" Padding="8" FontFamily="Consolas" KeyDown="CommandInput_KeyDown"/></DockPanel>
+     </StackPanel>
+     <StackPanel x:Name="PlaceholderPage" Visibility="Collapsed">
+      <TextBlock x:Name="PageTitle" FontSize="25" FontWeight="SemiBold"/>
+      <TextBlock x:Name="PageDescription" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+     </StackPanel>
+    </Grid>
+   </Border>
+  </Grid>
+  <DockPanel Grid.Row="2" Margin="0,12,0,0">
+   <TextBlock Text="Локальный режим • Без обязательных облачных сервисов" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
+   <TextBlock DockPanel.Dock="Right" Text="Preview 0.1.0" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
+  </DockPanel>
+ </Grid>
+</Window>
